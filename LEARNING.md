@@ -1,4 +1,4 @@
-# Chapter 76: Outcome-Based Pricing — Metering & Idempotent Billing
+# Chapter 77: Compliance Publishing — FTC/GDPR Rules & Auto-Disclosure
 
 ## Mastra Server (Standalone)
 
@@ -12,7 +12,7 @@ Zero-config deployment: push to GitHub → auto-deploy. Managed PostgreSQL, REST
 
 Type-safe browser client: `MastraClient({ url })` with `client.agents.generate()`, `client.workflows.start()`.
 
-## Complete Feature Reference (76 Chapters)
+## Complete Feature Reference (77 Chapters)
 
 | # | Feature | Key API |
 |---|---------|---------|
@@ -92,3 +92,4 @@ Type-safe browser client: `MastraClient({ url })` with `client.agents.generate()
 | 74 | Platform API Adapter | `PlatformAPIManager`, unified social media interface |
 | 75 | Persona Simulation | `PersonaSimulator`, virtual focus groups, predictions |
 | 76 | Outcome-Based Pricing | `OutcomePricingEngine`, metering, idempotent billing |
+| 77 | Compliance Publishing | `ComplianceEngine`, FTC/GDPR rules, auto-disclosure |
