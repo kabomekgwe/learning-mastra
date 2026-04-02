@@ -1,4 +1,4 @@
-# Chapter 60: Agent Voting — Score-Based Consensus
+# Chapter 61: Hierarchical Planning — Plan-Execute-Replan Cycle
 
 ## Mastra Server (Standalone)
 
@@ -12,7 +12,7 @@ Zero-config deployment: push to GitHub → auto-deploy. Managed PostgreSQL, REST
 
 Type-safe browser client: `MastraClient({ url })` with `client.agents.generate()`, `client.workflows.start()`.
 
-## Complete Feature Reference (60 Chapters)
+## Complete Feature Reference (61 Chapters)
 
 | # | Feature | Key API |
 |---|---------|---------|
@@ -76,3 +76,4 @@ Type-safe browser client: `MastraClient({ url })` with `client.agents.generate()
 | 58 | Verification Chain | `verifyOutput()`, claim extraction, CoVe pipeline |
 | 59 | Action Reversal | `ActionLog`, `revert()`, undo system |
 | 60 | Agent Voting | `voteOnResponse()`, score-based consensus |
+| 61 | Hierarchical Planning | `HierarchicalPlanner`, plan-execute-replan cycle |

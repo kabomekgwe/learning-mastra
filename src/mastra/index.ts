@@ -45,6 +45,7 @@ import { intentRouter } from "./agents/intent-router.js"; // Chapter 44: intent 
 import { personaWriter } from "./agents/persona-writer.js"; // Chapter 47: persona consistency
 import { debateJudge } from "./agents/debate-judge.js"; // Chapter 48: multi-agent debate judge
 import { experimentDesigner } from "./agents/experiment-designer.js"; // Chapter 54: A/B experiment designer
+import { plannerAgent } from "./agents/planner-agent.js"; // Chapter 61: hierarchical planner
 import { PgVector } from "@mastra/pg";
 
 /**
@@ -81,6 +82,7 @@ export const mastra = new Mastra({
     "persona-writer": personaWriter, // Chapter 47: persona consistency
     "debate-judge": debateJudge, // Chapter 48: multi-agent debate judge
     "experiment-designer": experimentDesigner, // Chapter 54: A/B experiment designer
+    "planner-agent": plannerAgent, // Chapter 61: hierarchical planner
   },
   // Chapter 05: Register workflows
   workflows: {
