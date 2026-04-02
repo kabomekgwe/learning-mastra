@@ -43,6 +43,7 @@ import { reflectiveWriter } from "./agents/reflective-writer.js"; // Chapter 42:
 import { reflectionLoop } from "./workflows/reflection-loop.js"; // Chapter 42: reflection loop
 import { intentRouter } from "./agents/intent-router.js"; // Chapter 44: intent classification router
 import { personaWriter } from "./agents/persona-writer.js"; // Chapter 47: persona consistency
+import { debateJudge } from "./agents/debate-judge.js"; // Chapter 48: multi-agent debate judge
 import { PgVector } from "@mastra/pg";
 
 /**
@@ -77,6 +78,7 @@ export const mastra = new Mastra({
     "reflective-writer": reflectiveWriter, // Chapter 42: self-critique loop
     "intent-router": intentRouter, // Chapter 44: automatic agent selection
     "persona-writer": personaWriter, // Chapter 47: persona consistency
+    "debate-judge": debateJudge, // Chapter 48: multi-agent debate judge
   },
   // Chapter 05: Register workflows
   workflows: {
