@@ -1,4 +1,4 @@
-# Chapter 41: Semantic Caching — Embedding-Based Response Cache
+# Chapter 42: Agent Reflection — Self-Critique Loop
 
 ## Mastra Server (Standalone)
 
@@ -12,7 +12,7 @@ Zero-config deployment: push to GitHub → auto-deploy. Managed PostgreSQL, REST
 
 Type-safe browser client: `MastraClient({ url })` with `client.agents.generate()`, `client.workflows.start()`.
 
-## Complete Feature Reference (41 Chapters)
+## Complete Feature Reference (42 Chapters)
 
 | # | Feature | Key API |
 |---|---------|---------|
@@ -57,3 +57,4 @@ Type-safe browser client: `MastraClient({ url })` with `client.agents.generate()
 | 39 | Studio | Interactive playground |
 | 40 | Server/Cloud | Standalone API, deployment |
 | 41 | Semantic Caching | `SemanticCache`, embedding-based cache keys |
+| 42 | Agent Reflection | Self-critique loop, `.dountil()` quality gate |

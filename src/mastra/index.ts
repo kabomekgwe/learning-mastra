@@ -39,6 +39,8 @@ import { communityAgent } from "./agents/community-agent.js"; // Chapter 23
 import { influencerAgent } from "./agents/influencer-agent.js"; // Chapter 24
 import { insightsAgent } from "./agents/insights-agent.js"; // Chapter 25
 import { trendMonitor } from "./agents/trend-monitor.js"; // Chapter 22
+import { reflectiveWriter } from "./agents/reflective-writer.js"; // Chapter 42: self-critique
+import { reflectionLoop } from "./workflows/reflection-loop.js"; // Chapter 42: reflection loop
 import { PgVector } from "@mastra/pg";
 
 /**
@@ -70,12 +72,14 @@ export const mastra = new Mastra({
     "community-agent": communityAgent, // Chapter 23
     "influencer-agent": influencerAgent, // Chapter 24
     "insights-agent": insightsAgent, // Chapter 25
+    "reflective-writer": reflectiveWriter, // Chapter 42: self-critique loop
   },
   // Chapter 05: Register workflows
   workflows: {
     "content-pipeline": contentPipeline,
     "approval-pipeline": approvalPipeline, // Chapter 12: with human approval
     "content-factory": contentFactory, // Chapter 15: iterative quality refinement
+    "reflection-loop": reflectionLoop, // Chapter 42: agent self-critique loop
   },
   // Chapter 08: Register vector store for RAG
   vectors: {
