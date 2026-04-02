@@ -1,4 +1,4 @@
-# Chapter 52: Checkpoint & Rollback — Workflow State Recovery
+# Chapter 53: Episodic Consolidation — Pattern Extraction & Rules
 
 ## Mastra Server (Standalone)
 
@@ -12,7 +12,7 @@ Zero-config deployment: push to GitHub → auto-deploy. Managed PostgreSQL, REST
 
 Type-safe browser client: `MastraClient({ url })` with `client.agents.generate()`, `client.workflows.start()`.
 
-## Complete Feature Reference (52 Chapters)
+## Complete Feature Reference (53 Chapters)
 
 | # | Feature | Key API |
 |---|---------|---------|
@@ -68,3 +68,4 @@ Type-safe browser client: `MastraClient({ url })` with `client.agents.generate()
 | 50 | Proactive Event Loop | `ProactiveLoop`, perception-action, autonomy |
 | 51 | Swarm Handoffs | `SwarmCoordinator`, peer-to-peer routing |
 | 52 | Checkpoint & Rollback | `CheckpointManager`, `runWithCheckpoints()` |
+| 53 | Episodic Consolidation | `EpisodicMemory`, pattern extraction, rules |
