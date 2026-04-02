@@ -1,36 +1,30 @@
-# Chapter 29: Deployment — Docker and CI/CD
+# Chapter 30: Capstone — The Complete Social Media AI Agency SaaS
 
-## What You'll Learn
+## What You've Built
 
-Containerize the app with Docker, set up production compose, and create a CI/CD pipeline.
+Over 30 chapters, you built a production-ready Social Media AI Agency SaaS with the Mastra AI framework. The system includes 15+ agents, 4 workflows, 5+ tools, 4-layer memory, RAG knowledge base, MCP server, evaluation scorers, guardrails, RBAC, and full deployment pipeline.
 
----
-
-## Components
-
-| File | Purpose |
-|------|---------|
-| `Dockerfile` | Multi-stage build (deps → build → runtime) |
-| `docker-compose.production.yml` | Full stack: app + PostgreSQL + pgvector |
-| `.github/workflows/ci.yml` | CI pipeline: install, type-check, build |
-
-## Docker Commands
+## Run the Demo
 
 ```bash
-docker-compose -f docker-compose.production.yml up -d  # Full stack
+npx tsx src/scripts/demo.ts
 ```
 
-## CI Pipeline
+## Chapter Recap
 
-```
-Push → Install deps → Type check → Build
-```
+| Phase | Chapters | What Was Built |
+|-------|----------|---------------|
+| Fundamentals | 1-5 | Agent, Streaming, Tools, Structured Output, Workflows |
+| Intermediate | 6-10 | Memory (4 layers), RAG, Multi-Agent, Evals |
+| Advanced | 11-15 | MCP, Human-in-Loop, Guardrails, Providers, Advanced Workflows |
+| SaaS Foundation | 16-20 | Next.js, Database, Auth, Brands, Content Engine |
+| Core Features | 21-25 | Calendar, Analytics, Community, Influencers, Dashboard |
+| Enterprise | 26-30 | Multi-Tenant, RBAC, Production, Docker/CI, Capstone |
 
----
+## What's Next
 
-## Key Takeaways
-
-1. Multi-stage Docker builds minimize image size
-2. Non-root user in container for security
-3. Health checks ensure DB is ready before app starts
-4. CI catches errors before deploy
+1. Connect real social media APIs (Twitter, Instagram, TikTok)
+2. Add Tailwind CSS for polished UI
+3. Deploy to Vercel/Railway
+4. Add Stripe billing
+5. Scale with Redis, CDN, monitoring
