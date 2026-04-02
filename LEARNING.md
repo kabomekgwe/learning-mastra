@@ -1,50 +1,42 @@
-# Chapter 26: Multi-Tenant Architecture — Organization Isolation
+# Chapter 27: Role-Based Access Control
 
 ## What You'll Learn
 
-Implement full multi-tenant data isolation at the database, RAG, and memory level.
+Implement RBAC with 4 roles, granular permissions, API middleware, and role-gated UI.
 
 ---
 
-## Core Concepts
+## Roles
 
-### 1. Tenant Isolation Layers
+| Role | Capabilities |
+|------|-------------|
+| **Owner** | Everything + org management + delete org |
+| **Admin** | Manage team + approve content + configure agents |
+| **Editor** | Create + edit content + chat with agents + community replies |
+| **Viewer** | Read-only access to content, analytics, community |
 
-| Layer | Isolation Method |
-|-------|-----------------|
-| Database | All queries filtered by `organizationId` |
-| RAG/Vectors | Metadata filter `{ organizationId }` on every query |
-| Memory | Resource IDs prefixed: `orgId:userId` |
-| API | Middleware injects tenant context from session |
+## Permissions
 
-### 2. Scoped Resource IDs
+32 granular permissions across content, brands, analytics, community, org, and agent domains.
 
 ```typescript
-// Memory operations use org-prefixed resource IDs
-const resourceId = scopedResourceId(orgId, userId);
-// → "org_abc123:user_xyz789"
+hasPermission("editor", "content:create"); // true
+hasPermission("viewer", "content:create"); // false
 ```
 
-### 3. RAG Isolation
+## API Middleware
 
 ```typescript
-// Vector queries include org filter
-const filter = orgMetadataFilter(organizationId);
-// → { organizationId: "org_abc123" }
-```
-
-### 4. Access Validation
-
-```typescript
-assertTenantAccess(brand.orgId, currentOrgId);
-// Throws if brand belongs to different org
+export const POST = withPermission("content:create", async (req, ctx) => {
+  // Only users with content:create permission reach here
+});
 ```
 
 ---
 
 ## Key Takeaways
 
-1. **Every query must be org-scoped** — no data leaks between tenants
-2. **Memory isolation via prefixed IDs** — same user, different orgs = different memory
-3. **RAG isolation via metadata filters** — brand docs never leak cross-org
-4. **Defense in depth** — isolate at DB, vector, memory, and API layers
+1. Roles are hierarchical — each inherits from lower
+2. Permissions are granular — 32 distinct actions
+3. Middleware enforces at API level — no UI-only checks
+4. Agent access is role-gated — viewers can't generate content
