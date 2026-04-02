@@ -1,3 +1,3 @@
-# Chapter 35: Observability — OpenTelemetry Tracing
+# Chapter 36: Datasets & Experiments
 
-Mastra auto-traces agent runs, LLM calls, tool executions, workflow steps, memory ops, and RAG queries via OTLP. AI-specific tracing captures token usage, model parameters, and conversation flow. Supports Langfuse, Arize, Braintrust, LangSmith, Datadog, and any OTLP collector. PinoLogger included by default.
+Versioned collections of evaluation items with SCD-2 item versioning. Run experiments against agents/workflows, score with configurable scorers, compare experiments side-by-side. Managed via Studio or REST API. Includes content quality dataset (6 items across platforms) and brand consistency dataset (3 scenarios).
