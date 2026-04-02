@@ -1,4 +1,4 @@
-# Chapter 94: Multi-Index Router — Query Routing Across Knowledge Bases
+# Chapter 95: RAG Evaluation — Relevance, Faithfulness & Coverage
 
 ## Mastra Server (Standalone)
 
@@ -12,7 +12,7 @@ Zero-config deployment: push to GitHub → auto-deploy. Managed PostgreSQL, REST
 
 Type-safe browser client: `MastraClient({ url })` with `client.agents.generate()`, `client.workflows.start()`.
 
-## Complete Feature Reference (94 Chapters)
+## Complete Feature Reference (95 Chapters)
 
 | # | Feature | Key API |
 |---|---------|---------|
@@ -110,3 +110,4 @@ Type-safe browser client: `MastraClient({ url })` with `client.agents.generate()
 | 92 | Agent Composition | `pipe()`, `parallel()`, `conditional()`, `fallback()` |
 | 93 | Agentic RAG | Agent-controlled retrieval, query formulation |
 | 94 | Multi-Index Router | `MultiIndexRouter`, query routing, result fusion |
+| 95 | RAG Evaluation | Context relevance, faithfulness, answer coverage |
