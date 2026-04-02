@@ -1,4 +1,4 @@
-# Chapter 84: Error Taxonomy — Classification & Recovery Strategies
+# Chapter 85: Few-Shot Bank — Dynamic Example Injection
 
 ## Mastra Server (Standalone)
 
@@ -12,7 +12,7 @@ Zero-config deployment: push to GitHub → auto-deploy. Managed PostgreSQL, REST
 
 Type-safe browser client: `MastraClient({ url })` with `client.agents.generate()`, `client.workflows.start()`.
 
-## Complete Feature Reference (84 Chapters)
+## Complete Feature Reference (85 Chapters)
 
 | # | Feature | Key API |
 |---|---------|---------|
@@ -100,3 +100,4 @@ Type-safe browser client: `MastraClient({ url })` with `client.agents.generate()
 | 82 | Decision Debugger | `DecisionDebugger`, reasoning trace, counterfactual |
 | 83 | Integration Tests | `AgentTestRunner`, fixtures, assertion helpers |
 | 84 | Error Taxonomy | `ErrorTaxonomist`, classification, recovery strategies |
+| 85 | Few-Shot Bank | `FewShotBank`, relevance selection, dynamic injection |
