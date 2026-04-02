@@ -1,3 +1,3 @@
-# Chapter 37: Workspaces — Persistent Agent Environments
+# Chapter 38: Skills — Reusable Instruction Packages
 
-Workspaces give agents persistent environments with filesystem access, command execution, LSP inspection, BM25/vector/hybrid search, and reusable skills. Safety controls include tool enable/disable, approval requirements, read-before-write patterns, and output token limiting. SaaS use: content templates, data processing, document search.
+Skills are reusable instruction packages following the Agent Skills specification. Structure: SKILL.md (core instructions), references/ (docs), scripts/ (executables), assets/ (files). Agents access via `skill` tool (load), `skill_read` (read files), `skill_search` (search content). Skills are stateless, discoverable, and auto-indexed. Created a content-creation skill with 5-phase methodology and platform-specific guidelines.
