@@ -1,50 +1,26 @@
 // ============================================
-// Chapter 02: Streaming Responses and Conversation UX
+// Chapter 03: Tools - Giving Agents Real-World Capabilities
 // File: src/index.ts
 // ============================================
 //
-// This file implements an interactive multi-turn chat session with streaming.
-// It replaces Chapter 01's single-question pattern with a conversation loop
-// that maintains message history and streams responses in real-time.
+// This chapter upgrades the chat to use the Research Agent which has tools.
+// The agent now autonomously decides when to call tools based on your question.
+// Watch the agent call trending-topics, hashtag-analyzer, or posting-time tools.
 //
-// KEY CONCEPTS:
-// 1. agent.stream() — Returns a stream object with textStream for real-time output
-// 2. textStream — Async iterable yielding text chunks as the LLM generates them
-// 3. Message history — Array of {role, content} objects passed to stream()
-// 4. Token tracking — Accumulate usage across multiple turns
-// 5. readline — Node.js built-in for reading user input from the terminal
-//
-// ARCHITECTURE:
-// User types → readline captures → message added to history →
-// agent.stream({ messages }) → textStream consumed → response added to history →
-// loop back for next user input
+// KEY DIFFERENCE from Chapter 02:
+// - The agent now has tools — it can fetch data, not just reason about it
+// - Tool calls happen transparently within generate()/stream()
+// - The response includes toolCalls and toolResults you can inspect
 
 import * as readline from "node:readline";
 import { mastra } from "./mastra/index.js";
-import { printStream } from "./utils/stream-printer.js";
+// printStream is available from Ch02 but we use generate() here to inspect tool calls
+// import { printStream } from "./utils/stream-printer.js";
 
-// We use the CoreMessage type from AI SDK (re-exported by Mastra internals).
-// CoreMessage is a discriminated union: CoreUserMessage | CoreAssistantMessage | CoreSystemMessage | CoreToolMessage
-// Each has a `role` field and a `content` field.
-// For simplicity, we define a compatible type that covers user and assistant messages.
-// The `as const` on role literals ensures TypeScript narrows correctly.
 type ChatMessage =
   | { role: "user"; content: string }
   | { role: "assistant"; content: string };
 
-// Track total token usage across the entire conversation session.
-// This helps you understand the cost of multi-turn conversations.
-interface SessionUsage {
-  totalInput: number;
-  totalOutput: number;
-  totalTokens: number;
-  turnCount: number;
-}
-
-/**
- * Creates a readline interface for terminal input/output.
- * This is the standard Node.js way to build interactive CLI apps.
- */
 function createInterface(): readline.Interface {
   return readline.createInterface({
     input: process.stdin,
@@ -52,10 +28,6 @@ function createInterface(): readline.Interface {
   });
 }
 
-/**
- * Prompts the user for input and returns their response.
- * Returns null if the user wants to quit.
- */
 function askQuestion(
   rl: readline.Interface,
   prompt: string
@@ -63,7 +35,6 @@ function askQuestion(
   return new Promise((resolve) => {
     rl.question(prompt, (answer) => {
       const trimmed = answer.trim();
-      // Allow various quit commands
       if (["exit", "quit", "q", "/quit", "/exit"].includes(trimmed.toLowerCase())) {
         resolve(null);
       } else {
@@ -75,115 +46,108 @@ function askQuestion(
 
 async function main() {
   console.log("===========================================");
-  console.log(" Chapter 02: Streaming Responses & Chat UX");
+  console.log(" Chapter 03: Tools - Real-World Capabilities");
   console.log("===========================================\n");
 
-  // Get the chat agent from the Mastra registry.
-  const agent = mastra.getAgent("chat-agent");
+  // Use the research agent — it has 3 tools attached:
+  // - get-trending-topics: Fetch trends for any platform
+  // - analyze-hashtag: Get hashtag performance metrics
+  // - get-best-posting-time: Optimal posting schedules
+  const agent = mastra.getAgent("research-agent");
   console.log(`✓ Agent loaded: "${agent.name}"`);
-  console.log('  Type your message and press Enter. Type "exit" to quit.\n');
+  console.log("  This agent has tools — ask about trends, hashtags, or posting times.");
+  console.log('  Type "exit" to quit.\n');
 
-  // Initialize conversation history.
-  // This array grows with each turn — both user messages and agent responses
-  // are stored here. We pass the full history to stream() on each turn so
-  // the agent has context of the entire conversation.
+  // Suggest some prompts that will trigger tool usage
+  console.log("  Try these prompts to see tools in action:");
+  console.log('  → "What\'s trending on Instagram right now?"');
+  console.log('  → "Analyze the hashtag #AIMarketing"');
+  console.log('  → "When should I post on LinkedIn for B2B?"');
+  console.log('  → "Give me a full research report for TikTok fitness content"\n');
+
   const messages: ChatMessage[] = [];
-
-  // Track cumulative token usage across all turns.
-  const sessionUsage: SessionUsage = {
-    totalInput: 0,
-    totalOutput: 0,
-    totalTokens: 0,
-    turnCount: 0,
-  };
-
   const rl = createInterface();
 
-  // Main conversation loop — runs until the user types "exit"
   while (true) {
-    // Get user input
     const userInput = await askQuestion(rl, "\n💬 You: ");
+    if (userInput === null) break;
+    if (userInput === "") continue;
 
-    // Check if the user wants to quit
-    if (userInput === null || userInput === "") {
-      if (userInput === null) break; // User typed exit
-      continue; // Empty input, ask again
+    messages.push({ role: "user", content: userInput });
+    console.log("\n🔍 Researching...\n");
+
+    // Using generate() instead of stream() here to demonstrate
+    // how tool calls work — we can inspect toolCalls and toolResults
+    // in the response object.
+    //
+    // The flow:
+    // 1. LLM reads the message and decides which tool(s) to call
+    // 2. Mastra validates the tool inputs against Zod schemas
+    // 3. Tool execute() functions run and return results
+    // 4. Results are fed back to the LLM
+    // 5. LLM generates a final response synthesizing the tool data
+    const response = await agent.generate(messages);
+
+    // Display the final synthesized response
+    console.log("🤖 Agent Response:");
+    console.log("-------------------------------------------");
+    console.log(response.text);
+    console.log("-------------------------------------------");
+
+    // Inspect tool calls — this shows you exactly which tools the agent used.
+    // Each step can contain tool calls (the agent might use multiple tools).
+    //
+    // `response.steps` is an array of execution steps:
+    //   - Step 1: Initial LLM call (may include tool calls)
+    //   - Step 2: After tool results are injected, LLM generates final response
+    //   - More steps if the agent chains multiple tool calls
+    // Inspect tool calls from the response steps.
+    // Each step has toolCalls (ToolCallChunk[]) and toolResults (ToolResultChunk[]).
+    // Each chunk has a `payload` property containing the actual data.
+    if (response.steps && response.steps.length > 0) {
+      console.log("\n🔧 Tool Usage:");
+      for (const step of response.steps) {
+        if (step.toolCalls && step.toolCalls.length > 0) {
+          for (const toolCall of step.toolCalls) {
+            // ToolCallChunk.payload contains: { toolCallId, toolName, args }
+            console.log(`   ├─ Called: ${toolCall.payload.toolName}`);
+            console.log(`   │  Input: ${JSON.stringify(toolCall.payload.args, null, 2).split("\n").join("\n   │  ")}`);
+          }
+        }
+        if (step.toolResults && step.toolResults.length > 0) {
+          for (const toolResult of step.toolResults) {
+            // ToolResultChunk.payload contains: { toolCallId, toolName, result }
+            const resultStr = JSON.stringify(toolResult.payload.result);
+            const preview =
+              resultStr.length > 200
+                ? resultStr.slice(0, 200) + "..."
+                : resultStr;
+            console.log(`   └─ Result: ${preview}`);
+          }
+        }
+      }
     }
 
-    // Add the user's message to conversation history.
-    // The role "user" tells the LLM this came from the human.
-    messages.push({ role: "user", content: userInput });
-
-    console.log("\n🤖 Agent: ");
-
-    // Call agent.stream() with the full message history.
-    //
-    // KEY DIFFERENCE from Chapter 01's generate():
-    // - generate() waits for the entire response, then returns it
-    // - stream() returns immediately with a stream object
-    //
-    // The stream object contains:
-    // - textStream: AsyncIterable<string> — yields text chunks in real-time
-    // - toolCalls: Promise — resolves when all tool calls complete (Ch03)
-    // - toolResults: Promise — resolves with tool outputs (Ch03)
-    // - steps: Promise — resolves with all reasoning steps
-    // - usage: Promise — resolves with token counts AFTER stream completes
-    //
-    // We pass `messages` (the full history array) instead of a single string.
-    // This gives the agent context of the entire conversation.
-    // Mastra accepts: string | string[] | MessageInput | MessageInput[]
-    // So we pass our MessageInput[] array directly (not wrapped in an object).
-    const stream = await agent.stream(messages);
-
-    // Consume the textStream and print tokens in real-time.
-    // printStream() uses `for await...of` to iterate over the async iterable,
-    // writing each chunk to stdout as it arrives.
-    const responseText = await printStream(stream.textStream);
-
-    // Add the agent's complete response to conversation history.
-    // This ensures the next turn has full context of what was said.
-    messages.push({ role: "assistant", content: responseText });
-
-    // Await the usage promise — this resolves after the stream is fully consumed.
-    // Token usage is only available after the stream completes because the LLM
-    // doesn't know the final output token count until it's done generating.
-    const usage = await stream.usage;
-    sessionUsage.turnCount++;
-
-    if (usage) {
-      sessionUsage.totalInput += usage.inputTokens ?? 0;
-      sessionUsage.totalOutput += usage.outputTokens ?? 0;
-      sessionUsage.totalTokens += usage.totalTokens ?? 0;
-
-      // Display per-turn and cumulative usage.
+    // Token usage
+    if (response.usage) {
       console.log(
-        `\n  📊 Turn ${sessionUsage.turnCount}: ${usage.inputTokens ?? 0} in / ${usage.outputTokens ?? 0} out | ` +
-          `Session total: ${sessionUsage.totalTokens} tokens`
+        `\n  📊 Tokens: ${response.usage.inputTokens ?? 0} in / ${response.usage.outputTokens ?? 0} out`
       );
     }
+
+    messages.push({ role: "assistant", content: response.text });
   }
 
-  // Session summary when the user exits.
-  console.log("\n===========================================");
-  console.log(" Session Summary");
-  console.log("===========================================");
-  console.log(`  Turns:        ${sessionUsage.turnCount}`);
-  console.log(`  Messages:     ${messages.length}`);
-  console.log(`  Input tokens: ${sessionUsage.totalInput}`);
-  console.log(`  Output tokens: ${sessionUsage.totalOutput}`);
-  console.log(`  Total tokens: ${sessionUsage.totalTokens}`);
-  console.log("\n✅ Chapter 02 complete! You've built a streaming conversation agent.");
-  console.log("   Next up: Chapter 03 — Tools: Giving Agents Real-World Capabilities");
+  console.log("\n✅ Chapter 03 complete! Your agent can now use tools.");
+  console.log("   Next up: Chapter 04 — Structured Output: Type-Safe Responses");
 
   rl.close();
 }
 
 main().catch((error) => {
   console.error("\n❌ Error:", error.message);
-
   if (error.message?.includes("API key") || error.message?.includes("401")) {
     console.error("\n💡 Hint: Set OLLAMA_API_KEY in your .env file.");
   }
-
   process.exit(1);
 });
