@@ -1,4 +1,4 @@
-# Chapter 67: Context Engineering — Priority Budgets & Compression
+# Chapter 68: Ambient Agents — Event-Driven Always-On Architecture
 
 ## Mastra Server (Standalone)
 
@@ -12,7 +12,7 @@ Zero-config deployment: push to GitHub → auto-deploy. Managed PostgreSQL, REST
 
 Type-safe browser client: `MastraClient({ url })` with `client.agents.generate()`, `client.workflows.start()`.
 
-## Complete Feature Reference (67 Chapters)
+## Complete Feature Reference (68 Chapters)
 
 | # | Feature | Key API |
 |---|---------|---------|
@@ -83,3 +83,4 @@ Type-safe browser client: `MastraClient({ url })` with `client.agents.generate()
 | 65 | Sandboxed Tools | `ToolSandbox`, permission manifests, tenant scoping |
 | 66 | Constitutional AI | `ConstitutionEnforcer`, absolute/default principles |
 | 67 | Context Engineering | `ContextEngine`, priority budgets, compression |
+| 68 | Ambient Agents | `AmbientAgent`, event-driven always-on architecture |
