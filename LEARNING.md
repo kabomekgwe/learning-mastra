@@ -1,106 +1,83 @@
-# Chapter 12: Human-in-the-Loop — Approval Workflows
+# Chapter 13: Guardrails — Making Agents Safe for Production
 
 ## What You'll Learn
 
-This chapter introduces **workflow suspension** — the ability to pause a workflow, wait for human input, and resume execution. Essential for content approval, review gates, and any process that needs human judgment.
+This chapter adds **guardrails** — input/output processors that protect against prompt injection, PII leakage, and inappropriate content. Essential for any production AI system.
 
 ---
 
 ## Core Concepts
 
-### 1. `suspend()` — Pausing for Human Input
+### 1. Defense in Depth
 
-Inside a step's `execute` function, call `suspend()` to pause:
+```
+User Input → [Input Guardrails] → LLM → [Output Guardrails] → User
+              ├─ Sanitize              ├─ Redact PII
+              ├─ Detect injection      ├─ Scrub system prompt
+              └─ Normalize unicode     └─ Moderate content
+```
+
+### 2. Input Guardrails
+
+| Guardrail | Purpose | Strategy |
+|-----------|---------|----------|
+| Prompt Injection | Detect manipulation attempts | Block |
+| Unicode Normalization | Prevent homoglyph attacks | Rewrite |
+| HTML Stripping | Remove injection vectors | Rewrite |
+| Input Sanitization | Clean up user input | Rewrite |
+
+### 3. Output Guardrails
+
+| Guardrail | Purpose | Strategy |
+|-----------|---------|----------|
+| PII Redaction | Remove emails, phones, SSNs, cards | Redact |
+| System Prompt Scrubbing | Prevent instruction leakage | Block/Rewrite |
+| Content Moderation | Flag inappropriate content | Warn/Block |
+
+### 4. The Guarded Generation Flow
 
 ```typescript
-execute: async ({ inputData, resumeData, suspend }) => {
-  if (!resumeData) {
-    // First execution — suspend for human review
-    await suspend({ draft: inputData.draft, reason: "Needs approval" });
-  }
-  // After resume — resumeData contains human's response
-  return { decision: resumeData.decision };
-}
+// 1. Sanitize input
+const sanitized = sanitizeInput(userInput);
+
+// 2. Check for injection
+const injection = detectPromptInjection(sanitized);
+if (injection.detected) throw new Error("Blocked");
+
+// 3. Generate
+const response = await agent.generate(sanitized);
+
+// 4. Redact PII
+const safe = redactPII(response.text);
+
+// 5. Moderate
+const moderation = moderateContent(safe.text);
 ```
 
-### 2. `resumeSchema` — Typed Human Input
+---
 
-Define what data the human must provide:
-
-```typescript
-const step = createStep({
-  id: "approval",
-  inputSchema: z.object({ ... }),
-  resumeSchema: z.object({
-    decision: z.enum(["approve", "revise", "reject"]),
-    notes: z.string().optional(),
-  }),
-  outputSchema: z.object({ ... }),
-  execute: async ({ inputData, resumeData, suspend }) => { ... },
-});
-```
-
-### 3. Workflow Result States
-
-```typescript
-const result = await run.start({ inputData });
-
-if (result.status === "suspended") {
-  // Workflow paused — needs human input
-  // result.suspended contains the suspend payload
-
-  const resumed = await run.resume({
-    step: "step-id",
-    resumeData: { decision: "approve" },
-  });
-}
-```
-
-### 4. The Suspend/Resume Flow
+## Project Structure
 
 ```
-run.start()
-  ↓
-[Steps 1-4 execute normally]
-  ↓
-Step 5: suspend({ draft, reason })
-  ↓
-Result: { status: "suspended", suspended: [...] }
-  ↓
-[Human reviews, decides]
-  ↓
-run.resume({ step: "step-5", resumeData: { decision: "approve" } })
-  ↓
-Step 5 continues with resumeData
-  ↓
-Result: { status: "success", result: { ... } }
-```
-
-### 5. Suspend Payload
-
-When you call `suspend(payload)`, the payload is included in the result. Use it to pass context to the human reviewer:
-
-```typescript
-await suspend({
-  draft: "The content to review...",
-  qualityScore: 6.5,
-  feedback: ["Add stronger hook", "Include CTA"],
-  reason: "Quality below threshold",
-});
+src/mastra/guardrails/
+├── input-processors.ts     # ← NEW: injection detection, sanitization
+└── output-processors.ts    # ← NEW: PII redaction, prompt scrubbing, moderation
+src/scripts/
+└── test-guardrails.ts      # ← NEW: attack simulation tests
 ```
 
 ---
 
 ## Key Takeaways
 
-1. **`suspend()` pauses workflow state** — persisted to storage, resumable later
-2. **`resumeSchema` validates human input** — type-safe approval process
-3. **`resumeData` is null on first execution** — use this to detect first vs resume run
-4. **State persists indefinitely** — resume hours or days later
-5. **This is the SaaS approval gate** — every content piece goes through human review
+1. **Always sanitize input** — never trust user input directly
+2. **Always filter output** — agents can leak PII and system prompts
+3. **Block prompt injection** — detect and reject manipulation attempts
+4. **Redact PII** — protect user data from appearing in generated content
+5. **This is the SaaS safety layer** — every request goes through guardrails
 
 ---
 
 ## What's Next
 
-**Chapter 13: Guardrails — Making Agents Safe for Production** — Add input/output processors for prompt injection detection, PII redaction, and content moderation.
+**Chapter 14: Provider Switching — From Ollama to OpenAI** — Build a model abstraction layer that switches between providers with failover.
