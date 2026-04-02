@@ -41,6 +41,7 @@ import { insightsAgent } from "./agents/insights-agent.js"; // Chapter 25
 import { trendMonitor } from "./agents/trend-monitor.js"; // Chapter 22
 import { reflectiveWriter } from "./agents/reflective-writer.js"; // Chapter 42: self-critique
 import { reflectionLoop } from "./workflows/reflection-loop.js"; // Chapter 42: reflection loop
+import { intentRouter } from "./agents/intent-router.js"; // Chapter 44: intent classification router
 import { PgVector } from "@mastra/pg";
 
 /**
@@ -73,6 +74,7 @@ export const mastra = new Mastra({
     "influencer-agent": influencerAgent, // Chapter 24
     "insights-agent": insightsAgent, // Chapter 25
     "reflective-writer": reflectiveWriter, // Chapter 42: self-critique loop
+    "intent-router": intentRouter, // Chapter 44: automatic agent selection
   },
   // Chapter 05: Register workflows
   workflows: {
