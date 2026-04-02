@@ -1,4 +1,4 @@
-# Chapter 79: Social Listening — Event Pipeline & Fan-Out
+# Chapter 80: Agent-as-a-Service — Agent Catalog & Usage Metering
 
 ## Mastra Server (Standalone)
 
@@ -12,7 +12,7 @@ Zero-config deployment: push to GitHub → auto-deploy. Managed PostgreSQL, REST
 
 Type-safe browser client: `MastraClient({ url })` with `client.agents.generate()`, `client.workflows.start()`.
 
-## Complete Feature Reference (79 Chapters)
+## Complete Feature Reference (80 Chapters)
 
 | # | Feature | Key API |
 |---|---------|---------|
@@ -95,3 +95,4 @@ Type-safe browser client: `MastraClient({ url })` with `client.agents.generate()
 | 77 | Compliance Publishing | `ComplianceEngine`, FTC/GDPR rules, auto-disclosure |
 | 78 | Multimodal Review | `MultimodalReviewer`, format validation, platform reqs |
 | 79 | Social Listening | `SocialListener`, event pipeline, dedup, fan-out |
+| 80 | Agent-as-a-Service | `AgentCatalog`, subscriptions, SLAs, usage metering |
