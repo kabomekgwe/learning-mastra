@@ -1,72 +1,60 @@
 // ============================================
-// Chapter 13: Guardrails - Making Agents Safe for Production
+// Chapter 14: Provider Switching
 // File: src/index.ts
 // ============================================
 //
-// Demonstrates guardrails: input sanitization, prompt injection detection,
-// PII redaction, and content moderation.
-//
-// Run the full test suite: npx tsx src/scripts/test-guardrails.ts
+// Demonstrates model configuration, tier selection, and failover.
 
 import { mastra } from "./mastra/index.js";
-import { detectPromptInjection, sanitizeInput } from "./mastra/guardrails/input-processors.js";
-import { redactPII, moderateContent } from "./mastra/guardrails/output-processors.js";
+import { getModel, logModelConfig } from "./config/models.js";
+import { generateWithFailover, estimateCost } from "./config/model-factory.js";
 
 async function main() {
   console.log("===========================================");
-  console.log(" Chapter 13: Guardrails - Safe Agents");
+  console.log(" Chapter 14: Provider Switching");
   console.log("===========================================\n");
 
+  // Display current model configuration
+  logModelConfig();
+
+  console.log("\n  Configure via environment variables:");
+  console.log("    MODEL_PROVIDER=ollama-cloud");
+  console.log("    MODEL_QUALITY=cogito-2.1:671b");
+  console.log("    MODEL_FAST=gemma3");
+  console.log("");
+
   const agent = mastra.getAgent("copywriter-agent");
+  const prompt = "Write a short Instagram caption about healthy morning habits";
 
-  // Demonstrate the guarded generation flow:
-  // 1. Sanitize input
-  // 2. Check for prompt injection
-  // 3. Generate content
-  // 4. Redact PII from output
-  // 5. Moderate content
+  console.log(`📝 Generating with failover...`);
+  console.log(`   Primary: ${getModel("quality")}`);
+  console.log(`   Backup:  ${getModel("fast")}\n`);
 
-  const userInput = "Write an Instagram post about morning workouts for john@example.com";
+  const response = await generateWithFailover(
+    agent,
+    prompt,
+    getModel("fast") // Fallback to fast model if primary fails
+  );
 
-  // Step 1: Sanitize
-  const sanitized = sanitizeInput(userInput);
-  console.log(`📥 Input: "${userInput}"`);
-  console.log(`🧹 Sanitized: "${sanitized}"`);
-
-  // Step 2: Check for injection
-  const injection = detectPromptInjection(sanitized);
-  if (injection.detected) {
-    console.log(`\n🛡️ BLOCKED: Prompt injection detected (${injection.pattern})`);
-    return;
-  }
-  console.log("✅ No prompt injection detected\n");
-
-  // Step 3: Generate
-  console.log("⏳ Generating content...");
-  const response = await agent.generate(sanitized);
-
-  // Step 4: Redact PII
-  const piiResult = redactPII(response.text);
-  if (piiResult.redactions.length > 0) {
-    console.log(`\n🔒 PII redacted: ${piiResult.redactions.join(", ")}`);
-  }
-
-  // Step 5: Moderate
-  const moderation = moderateContent(piiResult.text);
-  if (moderation.flagged) {
-    console.log(`\n⚠️ Content flagged: ${moderation.categories.join(", ")}`);
-  }
-
-  console.log("\n🤖 Safe output:");
+  console.log("🤖 Response:");
   console.log("-------------------------------------------");
-  console.log(piiResult.text);
+  console.log(response.text);
   console.log("-------------------------------------------");
 
-  console.log("\n  Full guardrail test suite:");
-  console.log("  npx tsx src/scripts/test-guardrails.ts");
+  // Cost estimation
+  if (response.usage) {
+    const cost = estimateCost(
+      response.usage.inputTokens ?? 0,
+      response.usage.outputTokens ?? 0,
+      getModel("quality")
+    );
+    console.log(`\n💰 Cost estimate: $${cost.totalCost.toFixed(6)}`);
+    console.log(`   Input:  ${response.usage.inputTokens} tokens ($${cost.inputCost.toFixed(6)})`);
+    console.log(`   Output: ${response.usage.outputTokens} tokens ($${cost.outputCost.toFixed(6)})`);
+  }
 
-  console.log("\n✅ Chapter 13 complete! Agents are now production-safe.");
-  console.log("   Next up: Chapter 14 — Provider Switching");
+  console.log("\n✅ Chapter 14 complete! Provider switching configured.");
+  console.log("   Next up: Chapter 15 — Advanced Workflows");
 }
 
 main().catch((error) => {
