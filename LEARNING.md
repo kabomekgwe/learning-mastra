@@ -1,4 +1,4 @@
-# Chapter 40: Mastra Server, Cloud & Complete Reference
+# Chapter 41: Semantic Caching — Embedding-Based Response Cache
 
 ## Mastra Server (Standalone)
 
@@ -12,7 +12,7 @@ Zero-config deployment: push to GitHub → auto-deploy. Managed PostgreSQL, REST
 
 Type-safe browser client: `MastraClient({ url })` with `client.agents.generate()`, `client.workflows.start()`.
 
-## Complete Feature Reference (40 Chapters)
+## Complete Feature Reference (41 Chapters)
 
 | # | Feature | Key API |
 |---|---------|---------|
@@ -56,3 +56,4 @@ Type-safe browser client: `MastraClient({ url })` with `client.agents.generate()
 | 38 | Skills | Reusable instructions |
 | 39 | Studio | Interactive playground |
 | 40 | Server/Cloud | Standalone API, deployment |
+| 41 | Semantic Caching | `SemanticCache`, embedding-based cache keys |
