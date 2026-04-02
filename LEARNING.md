@@ -1,4 +1,4 @@
-# Chapter 51: Swarm Handoffs — Peer-to-Peer Agent Routing
+# Chapter 52: Checkpoint & Rollback — Workflow State Recovery
 
 ## Mastra Server (Standalone)
 
@@ -12,7 +12,7 @@ Zero-config deployment: push to GitHub → auto-deploy. Managed PostgreSQL, REST
 
 Type-safe browser client: `MastraClient({ url })` with `client.agents.generate()`, `client.workflows.start()`.
 
-## Complete Feature Reference (51 Chapters)
+## Complete Feature Reference (52 Chapters)
 
 | # | Feature | Key API |
 |---|---------|---------|
@@ -67,3 +67,4 @@ Type-safe browser client: `MastraClient({ url })` with `client.agents.generate()
 | 49 | Blackboard Workspace | `Blackboard`, shared state, reactive controller |
 | 50 | Proactive Event Loop | `ProactiveLoop`, perception-action, autonomy |
 | 51 | Swarm Handoffs | `SwarmCoordinator`, peer-to-peer routing |
+| 52 | Checkpoint & Rollback | `CheckpointManager`, `runWithCheckpoints()` |
