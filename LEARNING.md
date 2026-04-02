@@ -1,4 +1,4 @@
-# Chapter 63: Memory Pruning — Relevance Scoring & Archival
+# Chapter 64: Shared Memory — Namespaces & Access Control
 
 ## Mastra Server (Standalone)
 
@@ -12,7 +12,7 @@ Zero-config deployment: push to GitHub → auto-deploy. Managed PostgreSQL, REST
 
 Type-safe browser client: `MastraClient({ url })` with `client.agents.generate()`, `client.workflows.start()`.
 
-## Complete Feature Reference (63 Chapters)
+## Complete Feature Reference (64 Chapters)
 
 | # | Feature | Key API |
 |---|---------|---------|
@@ -79,3 +79,4 @@ Type-safe browser client: `MastraClient({ url })` with `client.agents.generate()
 | 61 | Hierarchical Planning | `HierarchicalPlanner`, plan-execute-replan cycle |
 | 62 | Dynamic Teams | `TeamAssembler`, capability registry, auto-assembly |
 | 63 | Memory Pruning | `MemoryPruner`, relevance scoring, pin/archive |
+| 64 | Shared Memory | `SharedMemory`, namespaces, access control, pub/sub |
