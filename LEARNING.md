@@ -1,4 +1,4 @@
-# Chapter 53: Episodic Consolidation — Pattern Extraction & Rules
+# Chapter 54: A/B Experiment Loop — Statistical Testing & Winner Promotion
 
 ## Mastra Server (Standalone)
 
@@ -12,7 +12,7 @@ Zero-config deployment: push to GitHub → auto-deploy. Managed PostgreSQL, REST
 
 Type-safe browser client: `MastraClient({ url })` with `client.agents.generate()`, `client.workflows.start()`.
 
-## Complete Feature Reference (53 Chapters)
+## Complete Feature Reference (54 Chapters)
 
 | # | Feature | Key API |
 |---|---------|---------|
@@ -69,3 +69,4 @@ Type-safe browser client: `MastraClient({ url })` with `client.agents.generate()
 | 51 | Swarm Handoffs | `SwarmCoordinator`, peer-to-peer routing |
 | 52 | Checkpoint & Rollback | `CheckpointManager`, `runWithCheckpoints()` |
 | 53 | Episodic Consolidation | `EpisodicMemory`, pattern extraction, rules |
+| 54 | A/B Experiment Loop | `ABExperiment`, t-test, winner promotion |
