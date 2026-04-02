@@ -44,7 +44,7 @@ const MODEL_CONFIGS = {
   structured: process.env.MODEL_STRUCTURED ?? "mistral-large",
 } as const;
 
-type ModelTier = keyof typeof MODEL_CONFIGS;
+export type ModelTier = keyof typeof MODEL_CONFIGS;
 
 /**
  * Get the model string for a given tier.

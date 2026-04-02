@@ -1,4 +1,4 @@
-# Chapter 44: Intent Router — Classification & Confidence Routing
+# Chapter 45: Cost-Aware Routing — Complexity-Based Model Selection
 
 ## Mastra Server (Standalone)
 
@@ -12,7 +12,7 @@ Zero-config deployment: push to GitHub → auto-deploy. Managed PostgreSQL, REST
 
 Type-safe browser client: `MastraClient({ url })` with `client.agents.generate()`, `client.workflows.start()`.
 
-## Complete Feature Reference (44 Chapters)
+## Complete Feature Reference (45 Chapters)
 
 | # | Feature | Key API |
 |---|---------|---------|
@@ -60,3 +60,4 @@ Type-safe browser client: `MastraClient({ url })` with `client.agents.generate()
 | 42 | Agent Reflection | Self-critique loop, `.dountil()` quality gate |
 | 43 | Hybrid Search | Keyword + vector, Reciprocal Rank Fusion |
 | 44 | Intent Router | Classification, confidence routing, fallback |
+| 45 | Cost-Aware Routing | `analyzeComplexity()`, `TokenBudget`, model tiers |
