@@ -1,18 +1,20 @@
 // ============================================
-// Chapter 06: Memory Layers 1 & 2
+// Chapter 07: Memory Layers 3 & 4
 // File: src/index.ts
 // ============================================
 //
-// This chapter demonstrates persistent memory — the agent remembers
-// conversations across sessions. Key concepts:
+// This chapter adds Working Memory (Layer 3) and Semantic Recall (Layer 4).
 //
-// 1. resourceId — Identifies the user (e.g., "user-123")
-// 2. threadId — Identifies the conversation thread (e.g., "thread-abc")
-// 3. Memory auto-stores messages after each interaction
-// 4. Memory auto-loads relevant history before each interaction
+// Working Memory: Tell the agent your brand name, tone, audience — it stores
+// this as structured data that persists across ALL threads.
 //
-// Try this: run the script, chat about your brand, exit, then run again
-// with the same resourceId/threadId — the agent remembers!
+// Semantic Recall: Ask "What did we discuss about Instagram?" — the agent
+// searches past messages by meaning, not just recency.
+//
+// Try this flow:
+// 1. Tell the agent your brand details (name, tone, audience)
+// 2. Exit and re-run — the agent remembers your brand profile
+// 3. Start a NEW thread — the brand profile carries over (resource-scoped)
 
 import * as readline from "node:readline";
 import { mastra } from "./mastra/index.js";
@@ -43,31 +45,30 @@ function askQuestion(
 
 async function main() {
   console.log("===========================================");
-  console.log(" Chapter 06: Memory - Persistent Conversations");
+  console.log(" Chapter 07: Working Memory & Semantic Recall");
   console.log("===========================================\n");
 
   const agent = mastra.getAgent("brand-coach");
   console.log(`✓ Agent loaded: "${agent.name}"`);
 
-  // RESOURCE ID: Identifies the user.
-  // All threads for this resource share the same "user context".
-  // In the SaaS, this would be the authenticated user's ID.
   const resourceId = "user-demo";
+  // Use a different thread ID to demonstrate cross-thread working memory
+  const threadId = "brand-coaching-session-2";
 
-  // THREAD ID: Identifies this specific conversation.
-  // Same thread = same conversation history.
-  // New thread = fresh conversation (but same resource = same user).
-  //
-  // We use a fixed thread so you can resume the conversation across runs.
-  // Change this to crypto.randomUUID() for a new conversation each time.
-  const threadId = "brand-coaching-session-1";
+  console.log(`  Resource: ${resourceId} | Thread: ${threadId}\n`);
 
-  console.log(`  Resource ID: ${resourceId}`);
-  console.log(`  Thread ID:   ${threadId}`);
-  console.log("  (Memory persists to data/mastra.db)\n");
-  console.log("  Tell the agent about your brand. Exit and re-run —");
-  console.log("  the agent will remember what you said!");
+  console.log("  Layer 3 (Working Memory): Tell the agent your brand details.");
+  console.log("    The brand profile persists across ALL threads.");
+  console.log("  Layer 4 (Semantic Recall): Ask about past topics.");
+  console.log('    Try: "What did we discuss about our brand tone?"');
   console.log('  Type "exit" to quit.\n');
+
+  console.log("  Suggested prompts:");
+  console.log('  → "My brand is called FitPro, we\'re in the fitness space"');
+  console.log('  → "Our tone should be motivational and energetic"');
+  console.log('  → "Our audience is millennials who work out 3-5x/week"');
+  console.log('  → "What do you remember about my brand?"');
+  console.log("");
 
   const rl = createInterface();
 
@@ -78,22 +79,14 @@ async function main() {
 
     console.log("\n🤖 Coach:");
 
-    // Call stream() with resourceId and threadId.
+    // With all 4 memory layers active, the agent now:
+    // 1. Loads last 20 messages from this thread (Layer 1)
+    // 2. Loads observations from compressed conversations (Layer 2)
+    // 3. Loads the brand profile from working memory (Layer 3)
+    // 4. Searches past messages semantically if needed (Layer 4)
     //
-    // When memory is attached to an agent, you pass resourceId and threadId
-    // as part of the message input. Mastra automatically:
-    // 1. Loads the last N messages from this thread (Layer 1: Message History)
-    // 2. Loads any observations from this resource (Layer 2: Observational Memory)
-    // 3. Prepends them to the conversation context
-    // 4. After the response, stores both user message and agent reply
-    //
-    // The messages parameter format with memory:
-    //   [{ role: "user", content: "..." }] — your new message
-    //   resourceId and threadId identify WHERE to store/retrieve
-    // Memory is configured via the `memory` option in the second argument.
-    // `thread` — the thread ID (string or thread object)
-    // `resource` — the resource/user ID
-    // Mastra loads history for this thread and stores new messages after response.
+    // The agent also has access to the `update-working-memory` tool
+    // which it calls automatically when it learns new brand information.
     const stream = await agent.stream(
       [{ role: "user" as const, content: userInput }],
       {
@@ -106,7 +99,6 @@ async function main() {
 
     await printStream(stream.textStream);
 
-    // Token usage
     const usage = await stream.usage;
     if (usage) {
       console.log(
@@ -115,10 +107,11 @@ async function main() {
     }
   }
 
-  console.log("\n💾 Memory saved to data/mastra.db");
-  console.log("   Re-run this script to continue the conversation.");
-  console.log("\n✅ Chapter 06 complete! Your agent now has persistent memory.");
-  console.log("   Next up: Chapter 07 — Working Memory & Semantic Recall");
+  console.log("\n💾 Memory saved (all 4 layers).");
+  console.log("   Brand profile persists across threads (Layer 3).");
+  console.log("   Past messages searchable by meaning (Layer 4).");
+  console.log("\n✅ Chapter 07 complete! Full 4-layer memory system active.");
+  console.log("   Next up: Chapter 08 — RAG: Teaching Agents from Documents");
 
   rl.close();
 }

@@ -1,70 +1,102 @@
 // ============================================
-// Chapter 06: Memory Layers 1 & 2
+// Chapter 07: Memory Layers 3 & 4 (Updated from Chapter 06)
 // File: src/mastra/memory/index.ts
 // ============================================
 //
-// This file configures Mastra's memory system with two layers:
+// Now configures all 4 memory layers:
 //
-// LAYER 1: Message History
-//   - Stores user messages and agent replies within threads
-//   - Uses `resourceId` (user ID) and `threadId` (conversation ID)
-//   - `lastMessages` controls how many recent messages to include in context
+// LAYER 1: Message History — stores messages in threads (Ch06)
+// LAYER 2: Observational Memory — compresses old conversations (Ch06)
+// LAYER 3: Working Memory — persistent structured data (NEW in Ch07)
+// LAYER 4: Semantic Recall — meaning-based message retrieval (NEW in Ch07)
 //
-// LAYER 2: Observational Memory
-//   - Background process that compresses old conversations into dense observations
-//   - Automatically activates at ~30,000 tokens of history
-//   - Maintains long-term recall without manual configuration
-//
-// Storage is via LibSQLStore (SQLite) — lightweight, file-based, no server needed.
-// In Chapter 17, we'll migrate to PostgreSQL for production.
+// Working Memory stores a brand profile schema that persists across threads.
+// Semantic Recall enables searching past messages by meaning, not just recency.
 
 import { Memory } from "@mastra/memory";
 import { LibSQLStore } from "@mastra/libsql";
 
 /**
- * Memory instance with Layers 1 & 2 enabled.
+ * Memory instance with all 4 layers enabled.
  *
- * - Layer 1 (Message History): Keeps the last 20 messages per thread
- * - Layer 2 (Observational Memory): Auto-compresses old conversations
- *
- * Storage uses LibSQLStore with a local SQLite file.
- * The file is created automatically on first use.
+ * - Layer 1: Message History (last 20 messages per thread)
+ * - Layer 2: Observational Memory (auto-compress old conversations)
+ * - Layer 3: Working Memory (persistent brand profile data)
+ * - Layer 4: Semantic Recall (search past messages by meaning)
  */
 export const memory = new Memory({
-  // Storage backend — LibSQLStore wraps SQLite via libsql.
-  // The `url` uses "file:" protocol for local file-based storage.
-  // Data persists across process restarts.
   storage: new LibSQLStore({
     id: "memory-store",
     url: "file:./data/mastra.db",
   }),
 
   options: {
-    // LAYER 1: Message History Configuration
-    //
-    // `lastMessages` controls how many recent messages from the thread
-    // are included in the LLM's context window when calling generate()/stream().
-    //
-    // Why limit it?
-    // - LLMs have finite context windows (4K-128K tokens)
-    // - Old messages may not be relevant to current conversation
-    // - Fewer messages = faster responses and lower costs
-    //
-    // Set to `false` to include ALL messages (careful with long conversations).
+    // LAYER 1: Message History (unchanged from Ch06)
     lastMessages: 20,
 
-    // LAYER 2: Observational Memory
+    // LAYER 2: Observational Memory (unchanged from Ch06)
+    observationalMemory: true,
+
+    // LAYER 3: Working Memory
     //
-    // When enabled, a background agent periodically reviews conversation history
-    // and compresses it into "observations" — dense summaries of what happened.
+    // Working memory stores structured data that persists across ALL threads
+    // for a given resource. Unlike message history (per-thread), working memory
+    // is resource-scoped — the brand profile is available in every conversation.
     //
     // How it works:
-    // 1. After ~30,000 tokens accumulate in a thread
-    // 2. An observer agent reads the messages
-    // 3. It creates compressed observations (e.g., "User prefers casual tone")
-    // 4. Old messages can be pruned while observations persist
+    // 1. Define a template (instructions for the agent on what to store)
+    // 2. The agent gets a special tool: `update-working-memory`
+    // 3. When the user shares brand info, the agent calls the tool to save it
+    // 4. On next conversation, the stored data is loaded into context
     //
-    // Set to `true` for defaults, or pass an object for custom config.
-    observationalMemory: true,
+    // The template is a string with instructions — NOT a Zod schema.
+    // The agent stores data as a structured markdown/text block.
+    workingMemory: {
+      enabled: true,
+      // Template tells the agent WHAT to remember in working memory.
+      // The agent sees this and knows what data to extract from conversations.
+      template: `# Brand Profile
+## Brand Information
+- Brand Name: [not set]
+- Industry: [not set]
+- Target Audience: [not set]
+
+## Voice & Tone
+- Primary Tone: [not set]
+- Brand Values: [not set]
+- Topics to Avoid: [not set]
+
+## Social Media
+- Active Platforms: [not set]
+- Preferred Hashtags: [not set]
+- Content Pillars: [not set]
+
+## Competitive Landscape
+- Key Competitors: [not set]`,
+    },
+
+    // LAYER 4: Semantic Recall
+    //
+    // Enables searching past messages by MEANING rather than just recency.
+    // When the user asks "What did we discuss about Instagram?", the agent
+    // can search across all threads for semantically relevant messages.
+    //
+    // How it works:
+    // 1. Messages are embedded as vectors (using the agent's model)
+    // 2. When the agent needs context, it searches by semantic similarity
+    // 3. Relevant messages from ANY thread are injected into context
+    //
+    // This is different from message history (which is per-thread and by recency).
+    // Semantic recall crosses thread boundaries and finds by meaning.
+    semanticRecall: {
+      // Number of semantically similar messages to retrieve
+      topK: 5,
+      // Search scope: "resource" searches across all threads for this user
+      // "thread" would only search within the current thread
+      messageRange: {
+        before: 2,
+        after: 2,
+      },
+    },
   },
 });
