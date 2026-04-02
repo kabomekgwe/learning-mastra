@@ -1,38 +1,36 @@
-# Chapter 28: Production Hardening
+# Chapter 29: Deployment — Docker and CI/CD
 
 ## What You'll Learn
 
-Add production essentials: structured logging, rate limiting, health checks, and graceful degradation.
+Containerize the app with Docker, set up production compose, and create a CI/CD pipeline.
 
 ---
 
 ## Components
 
-| Component | Purpose |
-|-----------|---------|
-| **Structured Logger** | JSON logs with context (org, user, agent, request) |
-| **Rate Limiter** | Per-key request throttling (in-memory, Redis in production) |
-| **Health Check** | `/api/health` reports status of all dependencies |
-| **Error Handling** | Consistent error responses, never expose internals |
+| File | Purpose |
+|------|---------|
+| `Dockerfile` | Multi-stage build (deps → build → runtime) |
+| `docker-compose.production.yml` | Full stack: app + PostgreSQL + pgvector |
+| `.github/workflows/ci.yml` | CI pipeline: install, type-check, build |
 
-## Health Check Response
+## Docker Commands
 
-```json
-{
-  "status": "healthy",
-  "checks": {
-    "database": { "status": "ok", "latency": 2 },
-    "llmProvider": { "status": "configured" },
-    "embeddingProvider": { "status": "configured" }
-  }
-}
+```bash
+docker-compose -f docker-compose.production.yml up -d  # Full stack
+```
+
+## CI Pipeline
+
+```
+Push → Install deps → Type check → Build
 ```
 
 ---
 
 ## Key Takeaways
 
-1. Structured logging = searchable, parseable production logs
-2. Rate limiting protects against abuse and cost overruns
-3. Health checks enable monitoring and alerting
-4. Never expose internal errors to users
+1. Multi-stage Docker builds minimize image size
+2. Non-root user in container for security
+3. Health checks ensure DB is ready before app starts
+4. CI catches errors before deploy

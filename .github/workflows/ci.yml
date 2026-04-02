@@ -1,0 +1,40 @@
+# ============================================
+# Chapter 29: CI/CD Pipeline
+# ============================================
+#
+# GitHub Actions CI pipeline:
+# 1. Install dependencies
+# 2. Type-check
+# 3. Build Next.js
+
+name: CI
+
+on:
+  push:
+    branches: [main, "chapter-*"]
+  pull_request:
+    branches: [main]
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+          cache: "npm"
+
+      - name: Install dependencies
+        run: npm ci
+
+      - name: Type check
+        run: npx tsc --noEmit
+
+      - name: Build
+        run: npm run build
+        env:
+          OLLAMA_API_KEY: placeholder-for-build
+          OPENAI_API_KEY: placeholder-for-build

@@ -1,0 +1,37 @@
+# ============================================
+# Chapter 29: Production Docker Compose
+# ============================================
+#
+# Full production stack: Next.js app + PostgreSQL + pgvector
+
+services:
+  app:
+    build: .
+    ports:
+      - "3000:3000"
+    environment:
+      - POSTGRES_URL=postgresql://postgres:postgres@postgres:5432/mastra
+      - OLLAMA_API_KEY=${OLLAMA_API_KEY}
+      - OPENAI_API_KEY=${OPENAI_API_KEY}
+    depends_on:
+      postgres:
+        condition: service_healthy
+
+  postgres:
+    image: pgvector/pgvector:pg16
+    environment:
+      POSTGRES_USER: postgres
+      POSTGRES_PASSWORD: postgres
+      POSTGRES_DB: mastra
+    ports:
+      - "5432:5432"
+    volumes:
+      - mastra_pgdata_prod:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U postgres"]
+      interval: 5s
+      timeout: 5s
+      retries: 5
+
+volumes:
+  mastra_pgdata_prod:
