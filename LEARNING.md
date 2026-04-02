@@ -1,55 +1,46 @@
-# Chapter 18: Authentication with Better Auth
+# Chapter 19: Brand Management — CRUD, Knowledge Base, Voice Profiles
 
 ## What You'll Learn
 
-Implement authentication (sign up, sign in, sessions) and organization-based authorization using Better Auth. Protect all routes with middleware.
+Build the brand management feature: list/create brands, API endpoints, and database-backed brand profiles that agents use for on-brand content.
 
 ---
 
 ## Core Concepts
 
-### 1. Better Auth Setup
+### 1. Brand CRUD
 
-- Server: `betterAuth()` with PostgreSQL adapter and organization plugin
-- Client: `createAuthClient()` for React components
-- API: Catch-all route at `/api/auth/[...all]`
-- Middleware: Redirects unauthenticated users to sign-in
+- **List**: Server Component directly queries DB
+- **Create**: POST /api/brands with org scoping
+- **Detail**: Brand page with voice profile, knowledge base
+- **API**: RESTful endpoints at /api/brands
 
-### 2. Auth Flow
-
-```
-Sign Up → Create User + Session → Redirect to App
-Sign In → Verify Credentials → Create Session → Redirect to App
-Each Request → Middleware checks session → Allow or redirect
-```
-
-### 3. Organization Plugin
-
-Better Auth's organization plugin adds:
-- Create/join organizations
-- Member roles (owner, admin, member)
-- Invite members by email
-- Switch between organizations
-
-### 4. Protected Routes
+### 2. Server Components + Database
 
 ```typescript
-// middleware.ts
-const sessionToken = request.cookies.get("better-auth.session_token");
-if (!sessionToken) redirect("/auth/sign-in");
+// No API call needed — query DB directly in Server Components
+const brands = await db.select().from(schema.brands);
 ```
+
+### 3. Brand-Scoped RAG
+
+Each brand has its own knowledge base. RAG queries filter by `brandId` metadata to prevent knowledge leaking between brands.
+
+### 4. Voice Profiles
+
+Brand voice configuration stored in `voice_profile` JSONB column — tone, values, avoid-words, preferred hashtags. Agents load this dynamically.
 
 ---
 
 ## Key Takeaways
 
-1. **Better Auth = TypeScript-native auth** — no third-party service required
-2. **Organization plugin = multi-tenancy** — built-in team management
-3. **Middleware = route protection** — every request checked automatically
-4. **Session cookies = stateful auth** — persists across page loads
+1. **Server Components query DB directly** — no API layer for read-only pages
+2. **API routes for mutations** — POST/PUT/DELETE go through /api/brands
+3. **Brand = content context** — every content request is scoped to a brand
+4. **Knowledge isolation** — RAG metadata filtering prevents cross-brand leakage
 
 ---
 
 ## What's Next
 
-**Chapter 19: Brand Management** — CRUD for brands, knowledge base upload, and voice profiles.
+**Chapter 20: The Content Creation Engine** — Full content creation page with platform selection, live progress, and inline editing.
