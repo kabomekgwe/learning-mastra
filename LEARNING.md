@@ -1,4 +1,4 @@
-# Chapter 96: Job Queue — Priority, Retry & Lifecycle Management
+# Chapter 97: Persistent State — File-Backed Key-Value Store
 
 ## Mastra Server (Standalone)
 
@@ -12,7 +12,7 @@ Zero-config deployment: push to GitHub → auto-deploy. Managed PostgreSQL, REST
 
 Type-safe browser client: `MastraClient({ url })` with `client.agents.generate()`, `client.workflows.start()`.
 
-## Complete Feature Reference (96 Chapters)
+## Complete Feature Reference (97 Chapters)
 
 | # | Feature | Key API |
 |---|---------|---------|
@@ -112,3 +112,4 @@ Type-safe browser client: `MastraClient({ url })` with `client.agents.generate()
 | 94 | Multi-Index Router | `MultiIndexRouter`, query routing, result fusion |
 | 95 | RAG Evaluation | Context relevance, faithfulness, answer coverage |
 | 96 | Job Queue | `JobQueue`, priority, retry with backoff |
+| 97 | Persistent State | `PersistentState`, file-backed, TTL, namespaces |
