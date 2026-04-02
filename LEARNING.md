@@ -1,4 +1,4 @@
-# Chapter 77: Compliance Publishing — FTC/GDPR Rules & Auto-Disclosure
+# Chapter 78: Multimodal Review — Format Validation & Platform Requirements
 
 ## Mastra Server (Standalone)
 
@@ -12,7 +12,7 @@ Zero-config deployment: push to GitHub → auto-deploy. Managed PostgreSQL, REST
 
 Type-safe browser client: `MastraClient({ url })` with `client.agents.generate()`, `client.workflows.start()`.
 
-## Complete Feature Reference (77 Chapters)
+## Complete Feature Reference (78 Chapters)
 
 | # | Feature | Key API |
 |---|---------|---------|
@@ -93,3 +93,4 @@ Type-safe browser client: `MastraClient({ url })` with `client.agents.generate()
 | 75 | Persona Simulation | `PersonaSimulator`, virtual focus groups, predictions |
 | 76 | Outcome-Based Pricing | `OutcomePricingEngine`, metering, idempotent billing |
 | 77 | Compliance Publishing | `ComplianceEngine`, FTC/GDPR rules, auto-disclosure |
+| 78 | Multimodal Review | `MultimodalReviewer`, format validation, platform reqs |
