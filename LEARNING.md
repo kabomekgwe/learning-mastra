@@ -1,4 +1,4 @@
-# Chapter 49: Blackboard Workspace — Shared State & Reactive Controller
+# Chapter 50: Proactive Event Loop — Perception-Action Autonomy
 
 ## Mastra Server (Standalone)
 
@@ -12,7 +12,7 @@ Zero-config deployment: push to GitHub → auto-deploy. Managed PostgreSQL, REST
 
 Type-safe browser client: `MastraClient({ url })` with `client.agents.generate()`, `client.workflows.start()`.
 
-## Complete Feature Reference (49 Chapters)
+## Complete Feature Reference (50 Chapters)
 
 | # | Feature | Key API |
 |---|---------|---------|
@@ -65,3 +65,4 @@ Type-safe browser client: `MastraClient({ url })` with `client.agents.generate()
 | 47 | Persona Consistency | `BrandPersona`, drift detection, anti-drift |
 | 48 | Multi-Agent Debate | `runDebate()`, cross-critique, judge consensus |
 | 49 | Blackboard Workspace | `Blackboard`, shared state, reactive controller |
+| 50 | Proactive Event Loop | `ProactiveLoop`, perception-action, autonomy |
