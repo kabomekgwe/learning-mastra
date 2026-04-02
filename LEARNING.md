@@ -1,4 +1,4 @@
-# Chapter 72: Tool Poisoning Defense — Trust Boundaries & Sanitization
+# Chapter 73: Agentic UX Patterns — Autonomy Dials & Thought Logs
 
 ## Mastra Server (Standalone)
 
@@ -12,7 +12,7 @@ Zero-config deployment: push to GitHub → auto-deploy. Managed PostgreSQL, REST
 
 Type-safe browser client: `MastraClient({ url })` with `client.agents.generate()`, `client.workflows.start()`.
 
-## Complete Feature Reference (72 Chapters)
+## Complete Feature Reference (73 Chapters)
 
 | # | Feature | Key API |
 |---|---------|---------|
@@ -88,3 +88,4 @@ Type-safe browser client: `MastraClient({ url })` with `client.agents.generate()
 | 70 | Auto Workflow Gen | `WorkflowGenerator`, capability catalog, validation |
 | 71 | Agent FinOps | `FinOpsTracker`, cost attribution, tenant budgets |
 | 72 | Tool Poisoning Defense | `ToolPoisoningDefense`, trust boundaries, sanitization |
+| 73 | Agentic UX Patterns | `AgentUXController`, autonomy dials, thought logs |
