@@ -1,4 +1,4 @@
-# Chapter 86: CoT Steering — Reasoning Templates & Step Enforcement
+# Chapter 87: Output Parsing — Fallback Chain & Malformed Recovery
 
 ## Mastra Server (Standalone)
 
@@ -12,7 +12,7 @@ Zero-config deployment: push to GitHub → auto-deploy. Managed PostgreSQL, REST
 
 Type-safe browser client: `MastraClient({ url })` with `client.agents.generate()`, `client.workflows.start()`.
 
-## Complete Feature Reference (86 Chapters)
+## Complete Feature Reference (87 Chapters)
 
 | # | Feature | Key API |
 |---|---------|---------|
@@ -102,3 +102,4 @@ Type-safe browser client: `MastraClient({ url })` with `client.agents.generate()
 | 84 | Error Taxonomy | `ErrorTaxonomist`, classification, recovery strategies |
 | 85 | Few-Shot Bank | `FewShotBank`, relevance selection, dynamic injection |
 | 86 | CoT Steering | `CoTSteerer`, reasoning templates, step-by-step |
+| 87 | Output Parsing | `OutputParser`, fallback chain, malformed recovery |
