@@ -1,79 +1,118 @@
-# Chapter 15: Advanced Workflows — Loops, Iteration, and Composition
+# Chapter 16: Next.js Integration — From CLI to Web Application
 
 ## What You'll Learn
 
-Master advanced workflow patterns: iterative quality refinement with `.dountil()`, parallel execution, and workflow composition for multi-platform content factories.
+Migrate the entire Mastra system from CLI to a Next.js web application. All agents become accessible via HTTP API routes with a chat UI.
 
 ---
 
 ## Core Concepts
 
-### 1. Advanced Workflow Methods
+### 1. Architecture
 
-| Method | Pattern | Description |
-|--------|---------|-------------|
-| `.then()` | Sequential | Run steps one after another (Ch05) |
-| `.parallel()` | Concurrent | Run multiple steps at once |
-| `.branch()` | Conditional | Route to different steps based on conditions |
-| `.dountil()` | Loop until | Repeat step until condition is true |
-| `.dowhile()` | Loop while | Repeat step while condition is true |
-| `.foreach()` | Iterate | Run step for each item in an array |
-| `.map()` | Transform | Transform data between steps |
-
-### 2. `.dountil()` — Quality Refinement Loop
-
-```typescript
-workflow
-  .then(draftStep)
-  .dountil(
-    qualityGateStep,
-    async ({ inputData }) => {
-      // Return true to STOP the loop
-      return inputData.qualityPassed || inputData.iteration >= 3;
-    }
-  )
-  .commit();
+```
+Browser (Client)          Next.js Server
+┌──────────────┐         ┌──────────────────────┐
+│ Chat UI      │ ──HTTP──→ │ API Routes            │
+│ (React)      │         │ /api/agents/:id/...   │
+│              │ ←SSE──── │         ↓              │
+│              │         │ Mastra Singleton       │
+└──────────────┘         │ (agents, tools, etc.)  │
+                         └──────────────────────┘
 ```
 
-The step runs, then the condition is checked. If false, the step runs again with its own output as input.
-
-### 3. State Management Across Loops
+### 2. Server-Side Singleton
 
 ```typescript
-const step = createStep({
-  stateSchema: z.object({ iterationCount: z.number().optional() }),
-  execute: async ({ inputData, state, setState }) => {
-    const iteration = (state?.iterationCount ?? 0) + 1;
-    setState({ iterationCount: iteration });
-    // ...
+// src/lib/mastra.ts
+export { mastra } from "../mastra/index.js";
+```
+
+Mastra is initialized ONCE per server process. All API routes share the same instance.
+
+### 3. API Routes
+
+| Endpoint | Method | Purpose |
+|----------|--------|---------|
+| `/api/agents/:id/generate` | POST | Full response (non-streaming) |
+| `/api/agents/:id/stream` | POST | Streaming response via SSE |
+
+### 4. Streaming over HTTP
+
+```typescript
+const stream = new ReadableStream({
+  async start(controller) {
+    const agentStream = await agent.stream(message);
+    for await (const chunk of agentStream.textStream) {
+      controller.enqueue(new TextEncoder().encode(chunk));
+    }
+    controller.close();
   },
 });
+return new Response(stream);
 ```
 
-### 4. The Content Factory
+### 5. Next.js Configuration for Mastra
+
+```javascript
+// next.config.js
+const nextConfig = {
+  serverExternalPackages: [
+    "@mastra/core", "@mastra/memory", "@mastra/pg", // etc.
+  ],
+};
+```
+
+Native packages must be excluded from webpack bundling.
+
+---
+
+## How to Run
+
+```bash
+# Start the Next.js dev server
+npm run dev
+
+# Open http://localhost:3000
+# Select an agent and start chatting!
+
+# CLI still works:
+npm run cli
+```
+
+---
+
+## Project Structure (Changes from Chapter 15)
 
 ```
-Input: { platform, topic }
-  ↓
-Research → Brief → Draft → Quality Gate ←─┐
-                                │          │
-                          score >= 8?      │
-                          ├─ Yes: Done     │
-                          └─ No: Loop ─────┘
-                               (max 3)
+├── next.config.js                   # ← NEW: Next.js config
+├── src/
+│   ├── app/
+│   │   ├── layout.tsx               # ← NEW: root layout
+│   │   ├── page.tsx                 # ← NEW: home page with chat
+│   │   └── api/agents/[agentId]/
+│   │       ├── generate/route.ts    # ← NEW: generate API
+│   │       └── stream/route.ts      # ← NEW: streaming API
+│   ├── components/chat/
+│   │   └── chat-interface.tsx       # ← NEW: client chat component
+│   ├── lib/
+│   │   └── mastra.ts               # ← NEW: server singleton
+│   ├── mastra/                      # Existing Mastra code (unchanged!)
+│   └── ...
 ```
 
 ---
 
 ## Key Takeaways
 
-1. **`.dountil()` for quality loops** — iterate until content meets threshold
-2. **State persists across iterations** — track iteration count, scores, etc.
-3. **Max iterations prevent infinite loops** — always set an upper bound
-4. **This factory powers the SaaS** — every content request uses this pattern
+1. **Mastra code stays the same** — the entire `src/mastra/` directory is unchanged
+2. **Singleton pattern** — one Mastra instance shared across all requests
+3. **API routes wrap agents** — HTTP layer on top of generate()/stream()
+4. **ReadableStream for SSE** — standard Web Streams API for streaming
+5. **This is the SaaS skeleton** — every future chapter adds features to this app
 
 ---
 
 ## What's Next
 
-**Chapter 16: Next.js Integration** — Migrate from CLI to web application. Start building the SaaS UI.
+**Chapter 17: Database Layer** — Add PostgreSQL with Drizzle ORM for the full SaaS data model.

@@ -4,18 +4,14 @@
   "description": "30-chapter progressive Mastra AI framework curriculum building a Social Media AI Agency SaaS",
   "type": "module",
   "scripts": {
-    "dev": "npx tsx src/index.ts",
-    "start": "npx tsx src/index.ts",
+    "dev": "next dev",
+    "build": "next build",
+    "start": "next start",
+    "cli": "npx tsx src/index.ts",
     "seed": "npx tsx src/scripts/seed-knowledge.ts",
     "eval": "npx tsx src/scripts/run-evals.ts"
   },
-  "keywords": [
-    "mastra",
-    "ai",
-    "agents",
-    "social-media",
-    "saas"
-  ],
+  "keywords": ["mastra", "ai", "agents", "social-media", "saas"],
   "author": "",
   "license": "ISC",
   "dependencies": {
@@ -27,10 +23,15 @@
     "@mastra/memory": "^1.13.0",
     "@mastra/pg": "^1.8.5",
     "@mastra/rag": "^2.1.3",
+    "next": "^16.2.2",
+    "react": "^19.2.4",
+    "react-dom": "^19.2.4",
     "zod": "^3.25.76"
   },
   "devDependencies": {
     "@types/node": "^25.5.0",
+    "@types/react": "^19.2.14",
+    "@types/react-dom": "^19.2.3",
     "tsx": "^4.21.0",
     "typescript": "^6.0.2"
   }
