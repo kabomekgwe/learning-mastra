@@ -1,4 +1,4 @@
-# Chapter 64: Shared Memory — Namespaces & Access Control
+# Chapter 65: Sandboxed Tools — Permission Manifests & Tenant Scoping
 
 ## Mastra Server (Standalone)
 
@@ -12,7 +12,7 @@ Zero-config deployment: push to GitHub → auto-deploy. Managed PostgreSQL, REST
 
 Type-safe browser client: `MastraClient({ url })` with `client.agents.generate()`, `client.workflows.start()`.
 
-## Complete Feature Reference (64 Chapters)
+## Complete Feature Reference (65 Chapters)
 
 | # | Feature | Key API |
 |---|---------|---------|
@@ -80,3 +80,4 @@ Type-safe browser client: `MastraClient({ url })` with `client.agents.generate()
 | 62 | Dynamic Teams | `TeamAssembler`, capability registry, auto-assembly |
 | 63 | Memory Pruning | `MemoryPruner`, relevance scoring, pin/archive |
 | 64 | Shared Memory | `SharedMemory`, namespaces, access control, pub/sub |
+| 65 | Sandboxed Tools | `ToolSandbox`, permission manifests, tenant scoping |
