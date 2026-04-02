@@ -1,5 +1,5 @@
-# Chapter 32: Input/Output Processors — Mastra's Built-in Pipeline
+# Chapter 33: RequestContext & Dynamic Agents
 
-Mastra-native processors that run automatically in the agent pipeline. Unlike manual guardrails (Ch13), these plug directly into the execution lifecycle: processInput → processInputStep → LLM → processOutputStream → processOutputStep → processOutputResult.
+RequestContext passes runtime data to agents/tools/workflows. Enables dynamic behavior — same agent adapts per-request: instructions, model, and tools change based on context (locale, tier, role, orgId).
 
-Built-in: UnicodeNormalizer, PromptInjectionDetector, PIIDetector, ModerationProcessor, SystemPromptScrubber, LanguageDetector, TokenLimiter. Order matters: normalize first, security next, content modification last.
+Patterns: per-user personalization, A/B testing, multi-tenant model selection, role-based tool access, external prompt management. Agent properties (instructions, model, tools) can be functions of requestContext.
