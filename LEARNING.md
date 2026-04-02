@@ -1,4 +1,4 @@
-# Chapter 54: A/B Experiment Loop — Statistical Testing & Winner Promotion
+# Chapter 55: Agent Contracts — Behavioral Regression Testing
 
 ## Mastra Server (Standalone)
 
@@ -12,7 +12,7 @@ Zero-config deployment: push to GitHub → auto-deploy. Managed PostgreSQL, REST
 
 Type-safe browser client: `MastraClient({ url })` with `client.agents.generate()`, `client.workflows.start()`.
 
-## Complete Feature Reference (54 Chapters)
+## Complete Feature Reference (55 Chapters)
 
 | # | Feature | Key API |
 |---|---------|---------|
@@ -70,3 +70,4 @@ Type-safe browser client: `MastraClient({ url })` with `client.agents.generate()
 | 52 | Checkpoint & Rollback | `CheckpointManager`, `runWithCheckpoints()` |
 | 53 | Episodic Consolidation | `EpisodicMemory`, pattern extraction, rules |
 | 54 | A/B Experiment Loop | `ABExperiment`, t-test, winner promotion |
+| 55 | Agent Contracts | `defineContract()`, behavioral regression testing |
