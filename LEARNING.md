@@ -1,4 +1,4 @@
-# Chapter 69: Implicit Preferences — Edit Tracking & Adaptive Prompts
+# Chapter 70: Auto Workflow Gen — Capability Catalog & Validation
 
 ## Mastra Server (Standalone)
 
@@ -12,7 +12,7 @@ Zero-config deployment: push to GitHub → auto-deploy. Managed PostgreSQL, REST
 
 Type-safe browser client: `MastraClient({ url })` with `client.agents.generate()`, `client.workflows.start()`.
 
-## Complete Feature Reference (69 Chapters)
+## Complete Feature Reference (70 Chapters)
 
 | # | Feature | Key API |
 |---|---------|---------|
@@ -85,3 +85,4 @@ Type-safe browser client: `MastraClient({ url })` with `client.agents.generate()
 | 67 | Context Engineering | `ContextEngine`, priority budgets, compression |
 | 68 | Ambient Agents | `AmbientAgent`, event-driven always-on architecture |
 | 69 | Implicit Preferences | `PreferenceLearner`, edit tracking, adaptive prompts |
+| 70 | Auto Workflow Gen | `WorkflowGenerator`, capability catalog, validation |
