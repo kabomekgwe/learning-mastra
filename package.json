@@ -18,6 +18,8 @@
   "license": "ISC",
   "dependencies": {
     "@mastra/core": "^1.21.0",
+    "@mastra/libsql": "^1.7.3",
+    "@mastra/memory": "^1.13.0",
     "zod": "^3.25.76"
   },
   "devDependencies": {

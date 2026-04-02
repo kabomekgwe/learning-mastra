@@ -26,6 +26,7 @@ import { chatAgent } from "./agents/chat-agent.js"; // Chapter 02: streaming cha
 import { researchAgent } from "./agents/research-agent.js"; // Chapter 03: agent with tools
 import { briefAgent } from "./agents/brief-agent.js"; // Chapter 04: structured output agent
 import { contentPipeline } from "./workflows/content-pipeline.js"; // Chapter 05: workflow
+import { brandCoachAgent } from "./agents/brand-coach.js"; // Chapter 06: agent with memory
 
 /**
  * The Mastra instance — central registry for all AI components.
@@ -45,6 +46,7 @@ export const mastra = new Mastra({
     "chat-agent": chatAgent, // Chapter 02: multi-turn streaming agent
     "research-agent": researchAgent, // Chapter 03: agent with tools
     "brief-agent": briefAgent, // Chapter 04: structured output agent
+    "brand-coach": brandCoachAgent, // Chapter 06: agent with memory
   },
   // Chapter 05: Register workflows for execution via mastra.getWorkflow()
   workflows: {

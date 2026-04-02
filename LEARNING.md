@@ -1,174 +1,146 @@
-# Chapter 05: Workflows — Orchestrating Multi-Step AI Pipelines
+# Chapter 06: Memory Layers 1 & 2 — Message History and Observational Memory
 
 ## What You'll Learn
 
-This chapter introduces **Workflows** — deterministic, multi-step pipelines that chain operations in a defined order. Unlike agents that reason freely, workflows follow a fixed path you design upfront.
+This chapter introduces Mastra's **memory system** — giving agents the ability to remember conversations across sessions. You'll implement the first two of Mastra's four memory layers.
 
 ---
 
 ## Core Concepts
 
-### 1. Workflow vs Agent
+### 1. Mastra's 4-Layer Memory Architecture
 
-| Aspect | Agent | Workflow |
-|--------|-------|---------|
-| Decision-making | LLM decides what to do | You define the steps |
-| Path | Open-ended, unpredictable | Fixed, deterministic |
-| Use when | Problem requires reasoning | Steps are known upfront |
-| Control | Agent has autonomy | You have full control |
-| Example | "Research and write about X" | "Step 1: fetch data, Step 2: transform, Step 3: validate" |
+| Layer | Name | Purpose | Chapter |
+|-------|------|---------|---------|
+| 1 | **Message History** | Stores messages within threads | This chapter |
+| 2 | **Observational Memory** | Compresses old conversations into observations | This chapter |
+| 3 | **Working Memory** | Persistent structured data (preferences, profiles) | Chapter 07 |
+| 4 | **Semantic Recall** | Meaning-based retrieval of past messages | Chapter 07 |
 
-### 2. `createStep()` — Building Blocks
+### 2. Resource and Thread Model
+
+Memory is organized around two identifiers:
+
+```
+Resource (user-123)
+  ├── Thread (thread-abc) — "Instagram strategy discussion"
+  │   ├── Message 1: user says "My brand is called FitPro"
+  │   ├── Message 2: assistant responds with brand advice
+  │   └── Message 3: user asks about Instagram
+  ├── Thread (thread-def) — "TikTok content planning"
+  │   └── ...
+  └── Working Memory — { brandName: "FitPro", tone: "casual" }
+```
+
+- **resourceId**: Identifies the user. All threads for a resource share user-level memory.
+- **threadId**: Identifies a conversation. Message history is per-thread.
+
+### 3. Setting Up Memory
 
 ```typescript
-import { createStep } from "@mastra/core/workflows";
-import { z } from "zod";
+import { Memory } from "@mastra/memory";
+import { LibSQLStore } from "@mastra/libsql";
 
-const myStep = createStep({
-  id: "step-id",
-  inputSchema: z.object({ ... }),   // What this step receives
-  outputSchema: z.object({ ... }),  // What this step produces
-  execute: async ({ inputData, state, setState }) => {
-    // Do work, return data matching outputSchema
-    return { ... };
+const memory = new Memory({
+  storage: new LibSQLStore({ url: "file:./data/mastra.db" }),
+  options: {
+    lastMessages: 20,           // Layer 1: keep last 20 messages
+    observationalMemory: true,  // Layer 2: auto-compress old conversations
   },
 });
 ```
 
-**Execute function parameters:**
-| Parameter | Description |
-|-----------|-------------|
-| `inputData` | Validated data matching `inputSchema` |
-| `state` | Current workflow state (shared across steps) |
-| `setState` | Function to update workflow state |
-| `requestContext` | User-provided context values |
-
-### 3. `createWorkflow()` — Composing Steps
+### 4. Attaching Memory to an Agent
 
 ```typescript
-import { createWorkflow } from "@mastra/core/workflows";
-
-const myWorkflow = createWorkflow({
-  id: "my-workflow",
-  inputSchema: z.object({ ... }),   // Workflow input
-  outputSchema: z.object({ ... }),  // Final output
-})
-  .then(step1)    // Step 1
-  .then(step2)    // Step 2 receives step1's output
-  .then(step3)    // Step 3 receives step2's output
-  .commit();      // Finalize
+const agent = new Agent({
+  id: "my-agent",
+  name: "My Agent",
+  instructions: "...",
+  model: "ollama-cloud/cogito-2.1:671b",
+  memory,  // Attach the memory instance
+});
 ```
 
-### 4. Data Flow
-
-Data flows through steps via `inputSchema`/`outputSchema` matching:
-
-```
-Workflow Input → Step 1 Output → Step 2 Input → Step 2 Output → ...
-```
-
-Each step's `outputSchema` must be compatible with the next step's `inputSchema`.
-
-### 5. Execution
+### 5. Using Memory in Conversations
 
 ```typescript
-// Register in Mastra
-const mastra = new Mastra({ workflows: { myWorkflow } });
-
-// Get and execute
-const workflow = mastra.getWorkflow("my-workflow");
-const run = await workflow.createRun();
-const result = await run.start({ inputData: { ... } });
-
-// Check result
-if (result.status === "success") {
-  console.log(result.result);  // Typed output
-}
+// Pass memory option with resource and thread to identify the conversation
+const stream = await agent.stream(
+  [{ role: "user", content: "Hello!" }],
+  {
+    memory: {
+      resource: "user-123",      // User ID
+      thread: "thread-abc",      // Conversation ID
+    },
+  }
+);
 ```
 
-### 6. Result Statuses
+Mastra automatically:
+1. Loads the last N messages from this thread
+2. Loads observations for this resource
+3. Includes them in the LLM context
+4. Stores the new messages after the response
 
-| Status | Meaning | Available Data |
-|--------|---------|---------------|
-| `success` | All steps completed | `result`, `steps`, `state` |
-| `failed` | A step threw an error | `error`, `steps` |
-| `suspended` | Waiting for human input (Ch12) | `suspendPayload`, `suspended` |
-| `tripwire` | Blocked by guardrail (Ch13) | `tripwire` |
-| `paused` | Manually paused | `steps` |
+### 6. Layer 1: Message History
 
-### 7. Composition Methods (Preview)
+- Stores every user message and agent reply
+- `lastMessages: 20` means the 20 most recent messages are included in context
+- Older messages are stored but not sent to the LLM (saves tokens)
+- Set to `false` to include all messages (risky for long conversations)
 
-| Method | Description | Chapter |
-|--------|-------------|---------|
-| `.then()` | Sequential chaining | This chapter |
-| `.parallel()` | Run steps concurrently | Chapter 15 |
-| `.branch()` | Conditional routing | Chapter 15 |
-| `.dowhile()` | Repeat while condition true | Chapter 15 |
-| `.dountil()` | Repeat until condition true | Chapter 15 |
-| `.foreach()` | Iterate over arrays | Chapter 15 |
+### 7. Layer 2: Observational Memory
+
+When enabled:
+1. A background observer agent monitors conversation length
+2. At ~30,000 tokens, it compresses old messages into observations
+3. Observations are dense summaries (e.g., "User prefers casual tone on Instagram")
+4. Observations persist even when old messages are pruned
+5. Provides long-term recall without consuming the full context window
 
 ---
 
-## The Content Pipeline
-
-```
-Input: { platform: "instagram", topic: "AI fitness" }
-  │
-  ▼
-┌─────────────┐     ┌─────────────┐     ┌─────────────┐     ┌─────────────┐
-│  Research    │ ──▶ │  Brief      │ ──▶ │  Draft      │ ──▶ │  Review     │
-│  Step        │     │  Step       │     │  Step       │     │  Step       │
-│             │     │             │     │             │     │             │
-│ trends,     │     │ title,      │     │ draft text, │     │ score,      │
-│ hashtags,   │     │ hook,       │     │ word count  │     │ feedback,   │
-│ insights    │     │ key points  │     │             │     │ approved    │
-└─────────────┘     └─────────────┘     └─────────────┘     └─────────────┘
-```
-
----
-
-## Project Structure (Changes from Chapter 04)
+## Project Structure (Changes from Chapter 05)
 
 ```
 src/
-├── index.ts                             # ← REWRITTEN: workflow execution demo
+├── index.ts                        # ← REWRITTEN: memory-enabled chat
 ├── mastra/
-│   ├── index.ts                         # ← UPDATED: registered workflow
-│   ├── agents/                          # Chapters 01-04
-│   ├── tools/                           # Chapter 03
-│   └── workflows/
-│       ├── content-pipeline.ts          # ← NEW: 4-step workflow definition
-│       └── steps/
-│           ├── research-step.ts         # ← NEW: trend research step
-│           ├── brief-step.ts            # ← NEW: content brief generation
-│           ├── draft-step.ts            # ← NEW: content drafting
-│           └── review-step.ts           # ← NEW: quality review & scoring
-├── schemas/                             # Chapter 04
-└── utils/                               # Chapters 02, 04
+│   ├── index.ts                    # ← UPDATED: registered brand-coach
+│   ├── agents/
+│   │   └── brand-coach.ts          # ← NEW: agent with memory attached
+│   ├── memory/
+│   │   └── index.ts                # ← NEW: Memory + LibSQLStore config
+│   ├── tools/                      # Chapter 03
+│   └── workflows/                  # Chapter 05
+├── data/
+│   └── mastra.db                   # ← AUTO-CREATED: SQLite database
+├── schemas/                        # Chapter 04
+└── utils/                          # Chapters 02, 04
 ```
 
 ---
 
 ## Key Takeaways
 
-1. **Workflows are for deterministic pipelines** — use them when you know the steps
-2. **Steps are composable** — small, focused units chained with `.then()`
-3. **Data flows through schemas** — output of one step = input of next
-4. **`.commit()` finalizes** — no more changes after committing
-5. **Results are discriminated unions** — always check `result.status`
-6. **This pipeline is the SaaS backbone** — every content generation feature builds on this
+1. **Memory makes agents stateful** — they remember across sessions
+2. **resourceId = user, threadId = conversation** — two-level scoping
+3. **lastMessages controls context** — balance between recall and token usage
+4. **Observational memory compresses automatically** — long-term recall without token waste
+5. **Storage is pluggable** — LibSQLStore now, PostgreSQL in Chapter 17
 
 ---
 
 ## Exercises
 
-1. **Add a step**: Insert a "keyword extraction" step between Research and Brief
-2. **Error handling**: Make the draft step throw an error and observe `result.status === 'failed'`
-3. **State management**: Add a `stateSchema` to track how long each step takes
-4. **Multiple runs**: Run the same workflow 5 times with different topics, compare quality scores
+1. **New thread, same resource**: Start a new thread ID and notice the agent doesn't remember the previous conversation (thread-scoped message history)
+2. **Token tracking**: Monitor how token usage changes as the conversation grows
+3. **Multiple users**: Use different resourceIds and verify conversations are isolated
+4. **Persistence test**: Chat, exit, re-run — verify the agent remembers
 
 ---
 
 ## What's Next
 
-**Chapter 06: Memory Layers 1 & 2 — Message History and Observational Memory** — Add persistent memory so agents remember conversations across sessions. Build a Brand Voice Coach that learns your brand's personality.
+**Chapter 07: Memory Layers 3 & 4 — Working Memory and Semantic Recall** — Add structured persistent data (brand profiles) and meaning-based search across conversations.

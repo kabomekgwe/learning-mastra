@@ -1,114 +1,126 @@
 // ============================================
-// Chapter 05: Workflows - Orchestrating Multi-Step AI Pipelines
+// Chapter 06: Memory Layers 1 & 2
 // File: src/index.ts
 // ============================================
 //
-// This chapter demonstrates Mastra workflows — deterministic, multi-step
-// pipelines that chain operations in a defined order.
+// This chapter demonstrates persistent memory — the agent remembers
+// conversations across sessions. Key concepts:
 //
-// We run the Content Production Pipeline:
-// Research → Brief → Draft → Review
+// 1. resourceId — Identifies the user (e.g., "user-123")
+// 2. threadId — Identifies the conversation thread (e.g., "thread-abc")
+// 3. Memory auto-stores messages after each interaction
+// 4. Memory auto-loads relevant history before each interaction
 //
-// KEY DIFFERENCE from agents:
-// - Agents decide what to do (open-ended reasoning)
-// - Workflows follow a fixed path (deterministic steps)
-// - Use workflows when you know the steps upfront
+// Try this: run the script, chat about your brand, exit, then run again
+// with the same resourceId/threadId — the agent remembers!
 
+import * as readline from "node:readline";
 import { mastra } from "./mastra/index.js";
+import { printStream } from "./utils/stream-printer.js";
+
+function createInterface(): readline.Interface {
+  return readline.createInterface({
+    input: process.stdin,
+    output: process.stdout,
+  });
+}
+
+function askQuestion(
+  rl: readline.Interface,
+  prompt: string
+): Promise<string | null> {
+  return new Promise((resolve) => {
+    rl.question(prompt, (answer) => {
+      const trimmed = answer.trim();
+      if (["exit", "quit", "q", "/quit", "/exit"].includes(trimmed.toLowerCase())) {
+        resolve(null);
+      } else {
+        resolve(trimmed);
+      }
+    });
+  });
+}
 
 async function main() {
   console.log("===========================================");
-  console.log(" Chapter 05: Workflows - Multi-Step Pipelines");
+  console.log(" Chapter 06: Memory - Persistent Conversations");
   console.log("===========================================\n");
 
-  // Get the workflow from the Mastra registry.
-  // Workflows are registered just like agents, and retrieved by ID.
-  const workflow = mastra.getWorkflow("content-pipeline");
-  console.log(`✓ Workflow loaded: "${workflow.id}"\n`);
+  const agent = mastra.getAgent("brand-coach");
+  console.log(`✓ Agent loaded: "${agent.name}"`);
 
-  // Define the workflow input — this kicks off the pipeline.
-  const input = {
-    platform: "instagram" as const,
-    topic: "AI-powered fitness coaching",
-  };
+  // RESOURCE ID: Identifies the user.
+  // All threads for this resource share the same "user context".
+  // In the SaaS, this would be the authenticated user's ID.
+  const resourceId = "user-demo";
 
-  console.log(`🚀 Running content pipeline:`);
-  console.log(`   Platform: ${input.platform}`);
-  console.log(`   Topic: "${input.topic}"\n`);
-
-  // Execute the workflow.
+  // THREAD ID: Identifies this specific conversation.
+  // Same thread = same conversation history.
+  // New thread = fresh conversation (but same resource = same user).
   //
-  // Step 1: createRun() — Creates a workflow run instance.
-  //   Each run has its own state and can be tracked independently.
-  //   In production, you'd store the run ID for monitoring.
-  //
-  // Step 2: run.start() — Executes all steps sequentially.
-  //   Returns the final result after all steps complete.
-  //   Blocks until the entire pipeline finishes.
-  const run = await workflow.createRun();
-  const result = await run.start({ inputData: input });
+  // We use a fixed thread so you can resume the conversation across runs.
+  // Change this to crypto.randomUUID() for a new conversation each time.
+  const threadId = "brand-coaching-session-1";
 
-  console.log("\n-------------------------------------------");
-  console.log("📊 Pipeline Result:");
-  console.log("-------------------------------------------");
+  console.log(`  Resource ID: ${resourceId}`);
+  console.log(`  Thread ID:   ${threadId}`);
+  console.log("  (Memory persists to data/mastra.db)\n");
+  console.log("  Tell the agent about your brand. Exit and re-run —");
+  console.log("  the agent will remember what you said!");
+  console.log('  Type "exit" to quit.\n');
 
-  // The result is a discriminated union based on `status`.
-  // Possible statuses: 'success' | 'failed' | 'suspended' | 'tripwire' | 'paused'
-  if (result.status === "success") {
-    const output = result.result;
+  const rl = createInterface();
 
-    console.log(`\n  Platform:     ${output.platform}`);
-    console.log(`  Content Type: ${output.contentType}`);
-    console.log(`  Quality:      ${output.qualityScore}/10`);
-    console.log(`  Engagement:   ${output.engagementPrediction}/10`);
-    console.log(`  Approved:     ${output.approved ? "✅ Yes" : "❌ No"}`);
+  while (true) {
+    const userInput = await askQuestion(rl, "\n💬 You: ");
+    if (userInput === null) break;
+    if (userInput === "") continue;
 
-    console.log(`\n  📝 Draft:`);
-    console.log(`  ${"-".repeat(40)}`);
-    for (const line of output.draft.split("\n")) {
-      console.log(`  ${line}`);
-    }
-    console.log(`  ${"-".repeat(40)}`);
+    console.log("\n🤖 Coach:");
 
-    console.log(`\n  💡 Feedback:`);
-    for (const item of output.feedback) {
-      console.log(`     • ${item}`);
-    }
-  } else if (result.status === "failed") {
-    console.log(`\n  ❌ Pipeline failed: ${result.error}`);
-  } else if (result.status === "suspended") {
-    // Suspended workflows are covered in Chapter 12 (Human-in-the-Loop)
-    console.log(`\n  ⏸️  Pipeline suspended (waiting for human input)`);
-  }
+    // Call stream() with resourceId and threadId.
+    //
+    // When memory is attached to an agent, you pass resourceId and threadId
+    // as part of the message input. Mastra automatically:
+    // 1. Loads the last N messages from this thread (Layer 1: Message History)
+    // 2. Loads any observations from this resource (Layer 2: Observational Memory)
+    // 3. Prepends them to the conversation context
+    // 4. After the response, stores both user message and agent reply
+    //
+    // The messages parameter format with memory:
+    //   [{ role: "user", content: "..." }] — your new message
+    //   resourceId and threadId identify WHERE to store/retrieve
+    // Memory is configured via the `memory` option in the second argument.
+    // `thread` — the thread ID (string or thread object)
+    // `resource` — the resource/user ID
+    // Mastra loads history for this thread and stores new messages after response.
+    const stream = await agent.stream(
+      [{ role: "user" as const, content: userInput }],
+      {
+        memory: {
+          thread: threadId,
+          resource: resourceId,
+        },
+      }
+    );
 
-  // ─── Demo 2: Run the pipeline for multiple platforms ───
-  console.log("\n\n===========================================");
-  console.log(" Running pipeline for multiple platforms...");
-  console.log("===========================================\n");
+    await printStream(stream.textStream);
 
-  const platforms = ["twitter", "linkedin", "tiktok"] as const;
-
-  for (const p of platforms) {
-    console.log(`\n📌 ${p.toUpperCase()}:`);
-    const multiRun = await workflow.createRun();
-    const multiResult = await multiRun.start({
-      inputData: { platform: p, topic: "Sustainable fashion" },
-    });
-
-    if (multiResult.status === "success") {
-      const o = multiResult.result;
+    // Token usage
+    const usage = await stream.usage;
+    if (usage) {
       console.log(
-        `   ✓ ${o.contentType} | Quality: ${o.qualityScore}/10 | ` +
-          `Engagement: ${o.engagementPrediction}/10 | ` +
-          `${o.approved ? "Approved ✅" : "Needs revision ❌"}`
+        `\n  📊 Tokens: ${usage.inputTokens ?? 0} in / ${usage.outputTokens ?? 0} out`
       );
-    } else {
-      console.log(`   ✗ Failed`);
     }
   }
 
-  console.log("\n\n✅ Chapter 05 complete! You've built a multi-step content pipeline.");
-  console.log("   Next up: Chapter 06 — Memory: Message History & Observational Memory");
+  console.log("\n💾 Memory saved to data/mastra.db");
+  console.log("   Re-run this script to continue the conversation.");
+  console.log("\n✅ Chapter 06 complete! Your agent now has persistent memory.");
+  console.log("   Next up: Chapter 07 — Working Memory & Semantic Recall");
+
+  rl.close();
 }
 
 main().catch((error) => {
