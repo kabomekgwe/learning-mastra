@@ -1,4 +1,4 @@
-# Chapter 92: Agent Composition — Pipe, Parallel, Conditional & Fallback
+# Chapter 93: Agentic RAG — Agent-Controlled Retrieval
 
 ## Mastra Server (Standalone)
 
@@ -12,7 +12,7 @@ Zero-config deployment: push to GitHub → auto-deploy. Managed PostgreSQL, REST
 
 Type-safe browser client: `MastraClient({ url })` with `client.agents.generate()`, `client.workflows.start()`.
 
-## Complete Feature Reference (92 Chapters)
+## Complete Feature Reference (93 Chapters)
 
 | # | Feature | Key API |
 |---|---------|---------|
@@ -108,3 +108,4 @@ Type-safe browser client: `MastraClient({ url })` with `client.agents.generate()
 | 90 | Agent Versioning | `AgentVersionManager`, traffic splitting, rollback |
 | 91 | A2A Protocol | `A2ARegistry`, agent cards, task envelopes |
 | 92 | Agent Composition | `pipe()`, `parallel()`, `conditional()`, `fallback()` |
+| 93 | Agentic RAG | Agent-controlled retrieval, query formulation |
