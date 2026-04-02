@@ -43,6 +43,7 @@ export default function RootLayout({
           <nav style={{ display: "flex", gap: "16px", marginLeft: "auto", fontSize: "14px" }}>
             <a href="/" style={{ color: "#888", textDecoration: "none" }}>Chat</a>
             <a href="/content/create" style={{ color: "#888", textDecoration: "none" }}>Create Content</a>
+            <a href="/calendar" style={{ color: "#888", textDecoration: "none" }}>Calendar</a>
             <a href="/brands" style={{ color: "#888", textDecoration: "none" }}>Brands</a>
           </nav>
         </header>

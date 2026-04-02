@@ -1,56 +1,46 @@
-# Chapter 20: The Content Creation Engine
+# Chapter 21: Content Scheduling and Calendar
 
 ## What You'll Learn
 
-Build the main content creation UI — select a platform, enter a topic, and watch the AI pipeline generate content with quality scoring.
+Build a content calendar UI with weekly view, status indicators, and the foundation for scheduling workflows.
 
 ---
 
 ## Core Concepts
 
-### 1. Content Creation Flow
+### 1. Content Status Flow
 
 ```
-User selects platform + enters topic
-  ↓
-POST /api/content/generate
-  ↓
-Content Factory Workflow runs:
-  Research → Brief → Draft → Quality Gate (iterative)
-  ↓
-Generated content displayed with:
-  - Draft text
-  - Quality score
-  - Iteration count
-  - Feedback
+draft → scheduled → published
+          ↓
+        failed
 ```
 
-### 2. API → Workflow Integration
+### 2. Calendar Architecture
+
+- Weekly grid view with 7 columns
+- Items grouped by date with platform badges
+- Color-coded status: draft (amber), scheduled (blue), published (green)
+
+### 3. Scheduling Workflow (Pattern)
 
 ```typescript
-// API route calls the workflow
-const workflow = mastra.getWorkflow("content-factory");
-const run = await workflow.createRun();
-const result = await run.start({ inputData: { platform, topic } });
+// Schedule content: set status to "scheduled" with target datetime
+// Background process checks for due content and transitions to "published"
+// Uses workflow suspend for time-based triggers
 ```
-
-### 3. Navigation
-
-- `/` — Agent chat interface
-- `/content/create` — Content generation
-- `/brands` — Brand management
 
 ---
 
 ## Key Takeaways
 
-1. **Workflows power the UI** — the content factory runs behind the API
-2. **Quality scoring is visible** — users see the score and iteration count
-3. **This is the core SaaS feature** — agencies use this page daily
-4. **Phase 4 complete** — the SaaS foundation is built
+1. **Visual scheduling** — drag-and-drop calendar for content planning
+2. **Status tracking** — content flows through draft → scheduled → published
+3. **Multi-platform view** — see all platforms in one calendar
+4. **Agencies schedule weeks ahead** — this is a core SaaS feature
 
 ---
 
 ## What's Next
 
-**Chapter 21: Content Scheduling** — Calendar UI with drag-and-drop scheduling and publish workflows.
+**Chapter 22: Engagement Analysis and Trend Monitoring** — Analytics agents and dashboard.
