@@ -1,4 +1,4 @@
-# Chapter 82: Decision Debugger — Reasoning Trace & Counterfactual
+# Chapter 83: Integration Tests — Fixtures, Assertions & Reports
 
 ## Mastra Server (Standalone)
 
@@ -12,7 +12,7 @@ Zero-config deployment: push to GitHub → auto-deploy. Managed PostgreSQL, REST
 
 Type-safe browser client: `MastraClient({ url })` with `client.agents.generate()`, `client.workflows.start()`.
 
-## Complete Feature Reference (82 Chapters)
+## Complete Feature Reference (83 Chapters)
 
 | # | Feature | Key API |
 |---|---------|---------|
@@ -98,3 +98,4 @@ Type-safe browser client: `MastraClient({ url })` with `client.agents.generate()
 | 80 | Agent-as-a-Service | `AgentCatalog`, subscriptions, SLAs, usage metering |
 | 81 | Custom Eval Scorers | `createCustomScorer()`, composite scoring, LLM-as-judge |
 | 82 | Decision Debugger | `DecisionDebugger`, reasoning trace, counterfactual |
+| 83 | Integration Tests | `AgentTestRunner`, fixtures, assertion helpers |
