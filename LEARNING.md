@@ -1,4 +1,4 @@
-# Chapter 70: Auto Workflow Gen — Capability Catalog & Validation
+# Chapter 71: Agent FinOps — Cost Attribution & Tenant Budgets
 
 ## Mastra Server (Standalone)
 
@@ -12,7 +12,7 @@ Zero-config deployment: push to GitHub → auto-deploy. Managed PostgreSQL, REST
 
 Type-safe browser client: `MastraClient({ url })` with `client.agents.generate()`, `client.workflows.start()`.
 
-## Complete Feature Reference (70 Chapters)
+## Complete Feature Reference (71 Chapters)
 
 | # | Feature | Key API |
 |---|---------|---------|
@@ -86,3 +86,4 @@ Type-safe browser client: `MastraClient({ url })` with `client.agents.generate()
 | 68 | Ambient Agents | `AmbientAgent`, event-driven always-on architecture |
 | 69 | Implicit Preferences | `PreferenceLearner`, edit tracking, adaptive prompts |
 | 70 | Auto Workflow Gen | `WorkflowGenerator`, capability catalog, validation |
+| 71 | Agent FinOps | `FinOpsTracker`, cost attribution, tenant budgets |
