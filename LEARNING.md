@@ -1,5 +1,3 @@
-# Chapter 34: GraphRAG — Knowledge Graphs + Vector Search
+# Chapter 35: Observability — OpenTelemetry Tracing
 
-GraphRAG builds a knowledge graph from document chunks where nodes = chunks and edges = semantic relationships. Queries use both vector similarity AND graph traversal, discovering indirect connections standard RAG misses.
-
-Use standard RAG for fact retrieval, GraphRAG for relationship questions, hybrid for comprehensive retrieval. Mastra provides GraphRAG class, createGraph(), and createGraphRAGTool().
+Mastra auto-traces agent runs, LLM calls, tool executions, workflow steps, memory ops, and RAG queries via OTLP. AI-specific tracing captures token usage, model parameters, and conversation flow. Supports Langfuse, Arize, Braintrust, LangSmith, Datadog, and any OTLP collector. PinoLogger included by default.
