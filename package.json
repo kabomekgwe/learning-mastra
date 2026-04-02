@@ -9,9 +9,19 @@
     "start": "next start",
     "cli": "npx tsx src/index.ts",
     "seed": "npx tsx src/scripts/seed-knowledge.ts",
-    "eval": "npx tsx src/scripts/run-evals.ts"
+    "eval": "npx tsx src/scripts/run-evals.ts",
+    "db:generate": "npx drizzle-kit generate",
+    "db:migrate": "npx drizzle-kit migrate",
+    "db:seed": "npx tsx src/db/seed.ts",
+    "db:studio": "npx drizzle-kit studio"
   },
-  "keywords": ["mastra", "ai", "agents", "social-media", "saas"],
+  "keywords": [
+    "mastra",
+    "ai",
+    "agents",
+    "social-media",
+    "saas"
+  ],
   "author": "",
   "license": "ISC",
   "dependencies": {
@@ -23,7 +33,9 @@
     "@mastra/memory": "^1.13.0",
     "@mastra/pg": "^1.8.5",
     "@mastra/rag": "^2.1.3",
+    "drizzle-orm": "^0.45.2",
     "next": "^16.2.2",
+    "postgres": "^3.4.8",
     "react": "^19.2.4",
     "react-dom": "^19.2.4",
     "zod": "^3.25.76"
@@ -32,6 +44,7 @@
     "@types/node": "^25.5.0",
     "@types/react": "^19.2.14",
     "@types/react-dom": "^19.2.3",
+    "drizzle-kit": "^0.31.10",
     "tsx": "^4.21.0",
     "typescript": "^6.0.2"
   }

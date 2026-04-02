@@ -1,118 +1,68 @@
-# Chapter 16: Next.js Integration — From CLI to Web Application
+# Chapter 17: Database Layer — PostgreSQL, Drizzle ORM, and Data Models
 
 ## What You'll Learn
 
-Migrate the entire Mastra system from CLI to a Next.js web application. All agents become accessible via HTTP API routes with a chat UI.
+Design and implement the SaaS data model with Drizzle ORM on PostgreSQL. Tables for organizations, users, brands, content, and schedules.
 
 ---
 
 ## Core Concepts
 
-### 1. Architecture
+### 1. Data Model
 
 ```
-Browser (Client)          Next.js Server
-┌──────────────┐         ┌──────────────────────┐
-│ Chat UI      │ ──HTTP──→ │ API Routes            │
-│ (React)      │         │ /api/agents/:id/...   │
-│              │ ←SSE──── │         ↓              │
-│              │         │ Mastra Singleton       │
-└──────────────┘         │ (agents, tools, etc.)  │
-                         └──────────────────────┘
+organizations (multi-tenant boundary)
+  └── users (with roles: owner/admin/editor/viewer)
+  └── brands (client brands within org)
+       └── content_items (generated content with status flow)
+            └── content_schedules (publishing calendar)
 ```
 
-### 2. Server-Side Singleton
+### 2. Drizzle ORM
+
+Type-safe SQL queries with TypeScript inference:
 
 ```typescript
-// src/lib/mastra.ts
-export { mastra } from "../mastra/index.js";
-```
+import { db, schema } from "@/db";
 
-Mastra is initialized ONCE per server process. All API routes share the same instance.
+// Insert
+const [org] = await db.insert(schema.organizations)
+  .values({ name: "FitPro", slug: "fitpro" })
+  .returning();
 
-### 3. API Routes
-
-| Endpoint | Method | Purpose |
-|----------|--------|---------|
-| `/api/agents/:id/generate` | POST | Full response (non-streaming) |
-| `/api/agents/:id/stream` | POST | Streaming response via SSE |
-
-### 4. Streaming over HTTP
-
-```typescript
-const stream = new ReadableStream({
-  async start(controller) {
-    const agentStream = await agent.stream(message);
-    for await (const chunk of agentStream.textStream) {
-      controller.enqueue(new TextEncoder().encode(chunk));
-    }
-    controller.close();
-  },
+// Query
+const brands = await db.query.brands.findMany({
+  where: eq(schema.brands.orgId, orgId),
 });
-return new Response(stream);
 ```
 
-### 5. Next.js Configuration for Mastra
+### 3. Content Status Flow
 
-```javascript
-// next.config.js
-const nextConfig = {
-  serverExternalPackages: [
-    "@mastra/core", "@mastra/memory", "@mastra/pg", // etc.
-  ],
-};
+```
+draft → in_review → approved → scheduled → published
+                  ↘ rejected
 ```
 
-Native packages must be excluded from webpack bundling.
-
----
-
-## How to Run
+### 4. Setup Commands
 
 ```bash
-# Start the Next.js dev server
-npm run dev
-
-# Open http://localhost:3000
-# Select an agent and start chatting!
-
-# CLI still works:
-npm run cli
-```
-
----
-
-## Project Structure (Changes from Chapter 15)
-
-```
-├── next.config.js                   # ← NEW: Next.js config
-├── src/
-│   ├── app/
-│   │   ├── layout.tsx               # ← NEW: root layout
-│   │   ├── page.tsx                 # ← NEW: home page with chat
-│   │   └── api/agents/[agentId]/
-│   │       ├── generate/route.ts    # ← NEW: generate API
-│   │       └── stream/route.ts      # ← NEW: streaming API
-│   ├── components/chat/
-│   │   └── chat-interface.tsx       # ← NEW: client chat component
-│   ├── lib/
-│   │   └── mastra.ts               # ← NEW: server singleton
-│   ├── mastra/                      # Existing Mastra code (unchanged!)
-│   └── ...
+docker-compose up -d                    # Start PostgreSQL
+npx drizzle-kit generate               # Generate migrations
+npx drizzle-kit migrate                # Apply migrations
+npx tsx src/db/seed.ts                  # Seed sample data
 ```
 
 ---
 
 ## Key Takeaways
 
-1. **Mastra code stays the same** — the entire `src/mastra/` directory is unchanged
-2. **Singleton pattern** — one Mastra instance shared across all requests
-3. **API routes wrap agents** — HTTP layer on top of generate()/stream()
-4. **ReadableStream for SSE** — standard Web Streams API for streaming
-5. **This is the SaaS skeleton** — every future chapter adds features to this app
+1. **Organizations = tenant boundary** — all data scoped by org
+2. **Drizzle ORM = type-safe SQL** — compile-time query validation
+3. **Content status flow** — draft → review → approved → scheduled → published
+4. **pgvector coexists** — vector store and relational tables in same PostgreSQL
 
 ---
 
 ## What's Next
 
-**Chapter 17: Database Layer** — Add PostgreSQL with Drizzle ORM for the full SaaS data model.
+**Chapter 18: Authentication with Better Auth** — Add sign-in, org management, and route protection.
