@@ -1,5 +1,58 @@
-# Chapter 39: Mastra Studio & Dynamic Tools
+# Chapter 40: Mastra Server, Cloud & Complete Reference
 
-**Dynamic Tools**: Adapt behavior at runtime via runtimeContext — per-org API keys, role-based capabilities, A/B testing configurations. Use `activeTools` to enable/disable per-request, `toolsets` for dynamic collections.
+## Mastra Server (Standalone)
 
-**Mastra Studio** (`npx mastra dev` at localhost:4111): Interactive agent playground, workflow graph visualization with live status, time-travel replay, isolated tool testing, processor pipeline view, experiment runner with side-by-side comparison.
+Hono-based HTTP server separate from Next.js. Auto-generates REST API for agents/workflows/tools. Custom routes, auth middleware, CORS. Deploy as microservice, serverless (Vercel/Cloudflare/Netlify), or Docker container.
+
+## Mastra Cloud
+
+Zero-config deployment: push to GitHub → auto-deploy. Managed PostgreSQL, REST API exposure, monitoring dashboard, Studio access, environment variables, branch-based deployments.
+
+## Mastra Client SDK
+
+Type-safe browser client: `MastraClient({ url })` with `client.agents.generate()`, `client.workflows.start()`.
+
+## Complete Feature Reference (40 Chapters)
+
+| # | Feature | Key API |
+|---|---------|---------|
+| 1 | Agent basics | `Agent`, `generate()` |
+| 2 | Streaming | `stream()`, `textStream` |
+| 3 | Tools | `createTool()`, Zod schemas |
+| 4 | Structured output | `structuredOutput` |
+| 5 | Workflows | `createWorkflow()`, `.then()` |
+| 6 | Memory L1-2 | `Memory`, message history, observations |
+| 7 | Memory L3-4 | Working memory, semantic recall |
+| 8 | RAG | `PgVector`, `MDocument`, `createVectorQueryTool()` |
+| 9 | Multi-agent | Supervisor pattern, delegation |
+| 10 | Evals | Prebuilt scorers |
+| 11 | MCP | `MCPServer`, `MCPClient` |
+| 12 | Human-in-loop | `suspend()`, `resume()` |
+| 13 | Guardrails | Injection, PII, moderation |
+| 14 | Providers | Model tiers, failover |
+| 15 | Advanced workflows | `.dountil()`, loops |
+| 16 | Next.js | Web app, API routes |
+| 17 | Database | Drizzle ORM, PostgreSQL |
+| 18 | Auth | Better Auth, sessions |
+| 19 | Brands | CRUD, knowledge base |
+| 20 | Content engine | Generation UI |
+| 21 | Calendar | Scheduling |
+| 22 | Analytics | Engagement agents |
+| 23 | Community | Auto-reply, escalation |
+| 24 | Influencers | Discovery agent |
+| 25 | Dashboard | KPIs, AI reports |
+| 26 | Multi-tenant | Org isolation |
+| 27 | RBAC | 4 roles, 32 permissions |
+| 28 | Production | Logging, rate limiting |
+| 29 | Deployment | Docker, CI/CD |
+| 30 | Capstone | Full integration |
+| 31 | Voice | STT, TTS, CompositeVoice |
+| 32 | Processors | Built-in I/O pipeline |
+| 33 | RequestContext | Dynamic agents |
+| 34 | GraphRAG | Knowledge graphs |
+| 35 | Observability | OTLP tracing |
+| 36 | Datasets | Experiments, comparison |
+| 37 | Workspaces | Persistent environments |
+| 38 | Skills | Reusable instructions |
+| 39 | Studio | Interactive playground |
+| 40 | Server/Cloud | Standalone API, deployment |
