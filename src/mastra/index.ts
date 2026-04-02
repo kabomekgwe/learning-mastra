@@ -35,6 +35,7 @@ import { copywriterAgent } from "./agents/copywriter-agent.js"; // Chapter 09: s
 import { hashtagAgent } from "./agents/hashtag-agent.js"; // Chapter 09: specialist
 import { reviewAgent } from "./agents/review-agent.js"; // Chapter 09: specialist
 import { engagementAnalyzer } from "./agents/engagement-analyzer.js"; // Chapter 22
+import { communityAgent } from "./agents/community-agent.js"; // Chapter 23
 import { trendMonitor } from "./agents/trend-monitor.js"; // Chapter 22
 import { PgVector } from "@mastra/pg";
 
@@ -64,6 +65,7 @@ export const mastra = new Mastra({
     "review-agent": reviewAgent, // Chapter 09: specialist
     "engagement-analyzer": engagementAnalyzer, // Chapter 22
     "trend-monitor": trendMonitor, // Chapter 22
+    "community-agent": communityAgent, // Chapter 23
   },
   // Chapter 05: Register workflows
   workflows: {
