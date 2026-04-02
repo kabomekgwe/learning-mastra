@@ -1,4 +1,4 @@
-# Chapter 71: Agent FinOps — Cost Attribution & Tenant Budgets
+# Chapter 72: Tool Poisoning Defense — Trust Boundaries & Sanitization
 
 ## Mastra Server (Standalone)
 
@@ -12,7 +12,7 @@ Zero-config deployment: push to GitHub → auto-deploy. Managed PostgreSQL, REST
 
 Type-safe browser client: `MastraClient({ url })` with `client.agents.generate()`, `client.workflows.start()`.
 
-## Complete Feature Reference (71 Chapters)
+## Complete Feature Reference (72 Chapters)
 
 | # | Feature | Key API |
 |---|---------|---------|
@@ -87,3 +87,4 @@ Type-safe browser client: `MastraClient({ url })` with `client.agents.generate()
 | 69 | Implicit Preferences | `PreferenceLearner`, edit tracking, adaptive prompts |
 | 70 | Auto Workflow Gen | `WorkflowGenerator`, capability catalog, validation |
 | 71 | Agent FinOps | `FinOpsTracker`, cost attribution, tenant budgets |
+| 72 | Tool Poisoning Defense | `ToolPoisoningDefense`, trust boundaries, sanitization |
