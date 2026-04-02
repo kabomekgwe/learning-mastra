@@ -1,4 +1,4 @@
-# Chapter 68: Ambient Agents — Event-Driven Always-On Architecture
+# Chapter 69: Implicit Preferences — Edit Tracking & Adaptive Prompts
 
 ## Mastra Server (Standalone)
 
@@ -12,7 +12,7 @@ Zero-config deployment: push to GitHub → auto-deploy. Managed PostgreSQL, REST
 
 Type-safe browser client: `MastraClient({ url })` with `client.agents.generate()`, `client.workflows.start()`.
 
-## Complete Feature Reference (68 Chapters)
+## Complete Feature Reference (69 Chapters)
 
 | # | Feature | Key API |
 |---|---------|---------|
@@ -84,3 +84,4 @@ Type-safe browser client: `MastraClient({ url })` with `client.agents.generate()
 | 66 | Constitutional AI | `ConstitutionEnforcer`, absolute/default principles |
 | 67 | Context Engineering | `ContextEngine`, priority budgets, compression |
 | 68 | Ambient Agents | `AmbientAgent`, event-driven always-on architecture |
+| 69 | Implicit Preferences | `PreferenceLearner`, edit tracking, adaptive prompts |
