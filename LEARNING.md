@@ -1,4 +1,4 @@
-# Chapter 83: Integration Tests — Fixtures, Assertions & Reports
+# Chapter 84: Error Taxonomy — Classification & Recovery Strategies
 
 ## Mastra Server (Standalone)
 
@@ -12,7 +12,7 @@ Zero-config deployment: push to GitHub → auto-deploy. Managed PostgreSQL, REST
 
 Type-safe browser client: `MastraClient({ url })` with `client.agents.generate()`, `client.workflows.start()`.
 
-## Complete Feature Reference (83 Chapters)
+## Complete Feature Reference (84 Chapters)
 
 | # | Feature | Key API |
 |---|---------|---------|
@@ -99,3 +99,4 @@ Type-safe browser client: `MastraClient({ url })` with `client.agents.generate()
 | 81 | Custom Eval Scorers | `createCustomScorer()`, composite scoring, LLM-as-judge |
 | 82 | Decision Debugger | `DecisionDebugger`, reasoning trace, counterfactual |
 | 83 | Integration Tests | `AgentTestRunner`, fixtures, assertion helpers |
+| 84 | Error Taxonomy | `ErrorTaxonomist`, classification, recovery strategies |
