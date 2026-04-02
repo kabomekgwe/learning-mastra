@@ -1,3 +1,3 @@
-# Chapter 36: Datasets & Experiments
+# Chapter 37: Workspaces — Persistent Agent Environments
 
-Versioned collections of evaluation items with SCD-2 item versioning. Run experiments against agents/workflows, score with configurable scorers, compare experiments side-by-side. Managed via Studio or REST API. Includes content quality dataset (6 items across platforms) and brand consistency dataset (3 scenarios).
+Workspaces give agents persistent environments with filesystem access, command execution, LSP inspection, BM25/vector/hybrid search, and reusable skills. Safety controls include tool enable/disable, approval requirements, read-before-write patterns, and output token limiting. SaaS use: content templates, data processing, document search.
