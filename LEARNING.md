@@ -1,4 +1,4 @@
-# Chapter 56: Circuit Breaker — Fault Tolerance States
+# Chapter 57: Graceful Degradation — Partial Results & Fallbacks
 
 ## Mastra Server (Standalone)
 
@@ -12,7 +12,7 @@ Zero-config deployment: push to GitHub → auto-deploy. Managed PostgreSQL, REST
 
 Type-safe browser client: `MastraClient({ url })` with `client.agents.generate()`, `client.workflows.start()`.
 
-## Complete Feature Reference (56 Chapters)
+## Complete Feature Reference (57 Chapters)
 
 | # | Feature | Key API |
 |---|---------|---------|
@@ -72,3 +72,4 @@ Type-safe browser client: `MastraClient({ url })` with `client.agents.generate()
 | 54 | A/B Experiment Loop | `ABExperiment`, t-test, winner promotion |
 | 55 | Agent Contracts | `defineContract()`, behavioral regression testing |
 | 56 | Circuit Breaker | `CircuitBreaker`, CLOSED/OPEN/HALF_OPEN states |
+| 57 | Graceful Degradation | `DegradationPolicy`, partial results, fallbacks |
