@@ -1,4 +1,4 @@
-# Chapter 88: Long Conversations — Sliding Window & Compression
+# Chapter 89: Tenant Isolation — Scope Validation & Leak Detection
 
 ## Mastra Server (Standalone)
 
@@ -12,7 +12,7 @@ Zero-config deployment: push to GitHub → auto-deploy. Managed PostgreSQL, REST
 
 Type-safe browser client: `MastraClient({ url })` with `client.agents.generate()`, `client.workflows.start()`.
 
-## Complete Feature Reference (88 Chapters)
+## Complete Feature Reference (89 Chapters)
 
 | # | Feature | Key API |
 |---|---------|---------|
@@ -104,3 +104,4 @@ Type-safe browser client: `MastraClient({ url })` with `client.agents.generate()
 | 86 | CoT Steering | `CoTSteerer`, reasoning templates, step-by-step |
 | 87 | Output Parsing | `OutputParser`, fallback chain, malformed recovery |
 | 88 | Long Conversations | `ConversationManager`, sliding window, compression |
+| 89 | Tenant Isolation | `TenantIsolator`, scope validation, leak detection |
