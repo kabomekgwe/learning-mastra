@@ -1,0 +1,28 @@
+{
+  "name": "learning-mastra",
+  "version": "1.0.0",
+  "description": "30-chapter progressive Mastra AI framework curriculum building a Social Media AI Agency SaaS",
+  "type": "module",
+  "scripts": {
+    "dev": "npx tsx src/index.ts",
+    "start": "npx tsx src/index.ts"
+  },
+  "keywords": [
+    "mastra",
+    "ai",
+    "agents",
+    "social-media",
+    "saas"
+  ],
+  "author": "",
+  "license": "ISC",
+  "dependencies": {
+    "@mastra/core": "^1.21.0",
+    "zod": "^3.25.76"
+  },
+  "devDependencies": {
+    "@types/node": "^25.5.0",
+    "tsx": "^4.21.0",
+    "typescript": "^6.0.2"
+  }
+}

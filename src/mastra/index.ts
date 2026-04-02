@@ -1,0 +1,42 @@
+// ============================================
+// Chapter 01: Hello Mastra - Your First AI Agent
+// File: src/mastra/index.ts
+// ============================================
+//
+// This is the central Mastra instance — the "registry" that holds all your
+// agents, tools, workflows, and configuration in one place.
+//
+// KEY CONCEPTS:
+// 1. Mastra class — The top-level orchestrator that manages everything
+// 2. agents — Register agents here so they can be looked up by ID
+//
+// Think of Mastra as the "app" object (like Express app or Next.js app).
+// As we progress through chapters, this file will grow to include:
+//   - tools (Chapter 03)
+//   - workflows (Chapter 05)
+//   - memory (Chapter 06)
+//   - MCP servers (Chapter 11)
+//   - storage/vectors (Chapter 08)
+//
+// For now, it just registers our first agent.
+
+import { Mastra } from "@mastra/core";
+import { askAgent } from "./agents/ask-agent.js";
+
+/**
+ * The Mastra instance — central registry for all AI components.
+ *
+ * Every agent, tool, and workflow gets registered here.
+ * This is the single entry point for interacting with your AI system.
+ *
+ * The `agents` property takes an object where:
+ *   - keys = agent IDs (must match the agent's `id` property)
+ *   - values = Agent instances
+ */
+export const mastra = new Mastra({
+  agents: {
+    // Register our first agent. The key "ask-agent" matches the agent's `id`.
+    // You can retrieve it later with: mastra.getAgent("ask-agent")
+    "ask-agent": askAgent,
+  },
+});
