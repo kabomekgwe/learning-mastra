@@ -1,122 +1,130 @@
-# Chapter 10: Evals — Measuring Agent Quality
+# Chapter 11: MCP Servers — Exposing Your AI as a Service
 
 ## What You'll Learn
 
-This chapter introduces **evaluation scorers** — automated tools for measuring agent output quality. Instead of manually reading every response, scorers rate content quantitatively.
+This chapter introduces **MCP (Model Context Protocol)** — a standard protocol for sharing AI tools across applications. You'll build an MCP server that exposes your social media tools, and learn how to consume tools from external MCP servers.
 
 ---
 
 ## Core Concepts
 
-### 1. Why Evals?
+### 1. What is MCP?
 
-LLM outputs are non-deterministic. The same prompt can produce different quality results. Evals help you:
-- Detect quality regressions when you change prompts or models
-- Compare model performance (Ollama vs OpenAI, etc.)
-- Set quality gates in CI/CD (fail if quality drops below threshold)
-- Monitor production quality over time
+MCP is a universal plugin system for AI tools. It standardizes how:
+- **Servers** expose tools, resources, and prompts
+- **Clients** discover and use those tools
+- Any MCP client can use any MCP server's tools
 
-### 2. Scorer Types
+**Think of it like REST APIs but for AI tools.**
 
-| Type | How It Works | Example |
-|------|-------------|---------|
-| **LLM-graded** | Uses another LLM to judge quality | Toxicity, tone, relevancy |
-| **Rule-based** | Uses code to check criteria | Keyword coverage, length checks |
-| **Statistical** | Computes metrics from data | BLEU score, cosine similarity |
+### 2. MCP Architecture
 
-### 3. Available Prebuilt Scorers
-
-```typescript
-import {
-  createToxicityScorer,
-  createToneScorer,
-  createAnswerRelevancyScorer,
-  createCompletenessScorer,
-  createKeywordCoverageScorer,
-  createBiasScorer,
-  createHallucinationScorer,
-  createFaithfulnessScorer,
-} from "@mastra/evals/scorers/prebuilt";
+```
+┌─────────────────┐         ┌─────────────────┐
+│  Your MCP Server │ ←─MCP─→ │  Claude Desktop  │
+│  (tools, agents) │         │  (MCP Client)    │
+└─────────────────┘         └─────────────────┘
+                                    ↕
+┌─────────────────┐         ┌─────────────────┐
+│  Wikipedia MCP   │ ←─MCP─→ │  Your Agent     │
+│  (external)      │         │  (MCP Client)    │
+└─────────────────┘         └─────────────────┘
 ```
 
-| Scorer | Measures | Scale |
-|--------|----------|-------|
-| Toxicity | Harmful/inappropriate content | 0 (safe) - 1 (toxic) |
-| Tone | Match to target tone | 0-1 (1 = perfect match) |
-| Relevancy | Whether answer addresses the question | 0-1 (1 = on-topic) |
-| Completeness | Whether all aspects are covered | 0-1 (1 = complete) |
-| Keyword Coverage | Presence of required keywords | 0-1 (1 = all present) |
-| Bias | Presence of bias | 0-1 (1 = biased) |
-| Hallucination | Factual errors | 0-1 (1 = hallucinating) |
-
-### 4. Using Scorers
+### 3. MCPServer — Exposing Tools
 
 ```typescript
-const scorer = createToxicityScorer({
-  model: "ollama-cloud/cogito-2.1:671b",
+import { MCPServer } from "@mastra/mcp";
+
+const server = new MCPServer({
+  name: "my-server",
+  version: "1.0.0",
+  tools: { myTool },          // Exposed directly
+  agents: { myAgent },        // Exposed as "ask_myAgent" tool
+  workflows: { myWorkflow },  // Exposed as "run_myWorkflow" tool
 });
 
-const result = await scorer.run({
-  input: inputMessages,  // Structured agent input
-  output: outputMessages, // Structured agent output
-});
-console.log(result.score); // 0.05 (low toxicity - good!)
+// Start via stdio (for CLI clients like Claude Desktop)
+await server.startStdio();
+
+// Or start via HTTP SSE (for web clients)
+await server.startSSE({ port: 3001 });
 ```
 
-### 5. Attaching Scorers to Agents (Production Pattern)
-
-In production, scorers run automatically with sampling:
+### 4. MCPClient — Consuming External Tools
 
 ```typescript
-const agent = new Agent({
-  id: "my-agent",
-  model: "ollama-cloud/cogito-2.1:671b",
-  instructions: "...",
-  scorers: {
-    toxicity: toxicityScorer,
-    relevancy: relevancyScorer,
+import { MCPClient } from "@mastra/mcp";
+
+const client = new MCPClient({
+  id: "my-client",
+  servers: {
+    wikipedia: {
+      command: "npx",
+      args: ["-y", "@anthropic/mcp-server-wikipedia"],
+    },
   },
 });
+
+const tools = await client.getTools();
+// Now attach these tools to your agents
 ```
 
-This automatically evaluates a sample of agent responses.
+### 5. Transport Types
+
+| Transport | Protocol | Use Case |
+|-----------|----------|----------|
+| **stdio** | stdin/stdout | CLI clients (Claude Desktop, Cursor) |
+| **SSE** | HTTP Server-Sent Events | Web clients, remote servers |
+| **StreamableHTTP** | HTTP streaming | Modern web clients |
+
+### 6. Connecting from Claude Desktop
+
+Add to your Claude Desktop MCP configuration:
+```json
+{
+  "mcpServers": {
+    "social-media": {
+      "command": "npx",
+      "args": ["tsx", "src/index.ts"],
+      "cwd": "/path/to/learning-mastra"
+    }
+  }
+}
+```
 
 ---
 
-## Project Structure (Changes from Chapter 09)
+## Project Structure (Changes from Chapter 10)
 
 ```
-src/
-├── mastra/
-│   └── evals/
-│       └── content-scorers.ts      # ← NEW: toxicity, tone, relevancy, completeness scorers
-├── scripts/
-│   ├── seed-knowledge.ts           # Chapter 08
-│   └── run-evals.ts                # ← NEW: evaluation suite runner
-└── ...
+src/mastra/mcp/
+├── server.ts                       # ← NEW: MCP server exposing tools/agents
+└── client.ts                       # ← NEW: MCP client for consuming external tools
 ```
 
 ---
 
 ## Key Takeaways
 
-1. **Evals quantify quality** — replace subjective reviews with numbers
-2. **LLM-as-judge works** — use one model to evaluate another
-3. **Run evals in CI** — fail the pipeline if quality drops (Chapter 29)
-4. **Sample in production** — don't eval every request, use sampling
-5. **Multiple dimensions** — score toxicity, relevancy, tone, completeness independently
+1. **MCP is a universal AI tool protocol** — share tools across any compatible client
+2. **MCPServer exposes** — your tools become available to Claude Desktop, Cursor, etc.
+3. **MCPClient consumes** — your agents can use tools from any MCP server
+4. **Agents become tools** — exposed as `ask_<name>` for chat interaction
+5. **Workflows become tools** — exposed as `run_<name>` for pipeline execution
+6. **The SaaS will expose an MCP server** — clients can use agency tools from their IDE
 
 ---
 
 ## Exercises
 
-1. **Custom scorer**: Create a "hashtag count" scorer that checks if posts have 3-10 hashtags
-2. **Threshold alerting**: Modify run-evals to fail if any scorer drops below 0.5
-3. **Model comparison**: Run the same prompts through different models and compare scores
-4. **Regression test**: Change an agent's instructions and see how scores change
+1. **Connect from Claude Desktop**: Configure the MCP server and use your tools from Claude
+2. **Add a Wikipedia client**: Connect to the Wikipedia MCP server and enrich your content
+3. **SSE transport**: Change from stdio to SSE and connect via HTTP
+4. **Custom resources**: Add MCP resources that expose brand guidelines as readable documents
 
 ---
 
 ## What's Next
 
-**Chapter 11: MCP Servers — Exposing Your AI as a Service** — Build an MCP server that exposes your tools to external AI clients.
+**Chapter 12: Human-in-the-Loop — Approval Workflows** — Add suspend/resume to workflows for human approval before publishing content.

@@ -1,72 +1,57 @@
 // ============================================
-// Chapter 10: Evals - Measuring Agent Quality
+// Chapter 11: MCP Servers - Exposing Your AI as a Service
 // File: src/index.ts
 // ============================================
 //
-// This chapter introduces evaluation — measuring agent output quality.
-// Scorers are designed to be attached to agents for live evaluation.
+// This chapter demonstrates MCP (Model Context Protocol):
+// - MCPServer: Expose your tools/agents to external clients
+// - MCPClient: Consume tools from external MCP servers
 //
-// For standalone evaluation, use the run-evals script:
-//   npx tsx src/scripts/run-evals.ts
+// To test the MCP server:
+// 1. Run: npx tsx src/scripts/start-mcp-server.ts
+// 2. Connect from Claude Desktop, Cursor, or any MCP client
 
-import { mastra } from "./mastra/index.js";
+import { socialMediaMCPServer } from "./mastra/mcp/server.js";
 
 async function main() {
   console.log("===========================================");
-  console.log(" Chapter 10: Evals - Measuring Agent Quality");
+  console.log(" Chapter 11: MCP - Model Context Protocol");
   console.log("===========================================\n");
 
-  const agent = mastra.getAgent("copywriter-agent");
-  console.log(`✓ Agent: "${agent.name}"\n`);
+  // Display what the MCP server exposes
+  console.log("📡 Social Media MCP Server");
+  console.log(`   Name: ${socialMediaMCPServer.name}`);
+  console.log(`   Version: ${socialMediaMCPServer.version}\n`);
 
-  // Quick demo: generate content
-  const prompt =
-    "Write a motivational Instagram post about starting your fitness journey in 2025";
+  console.log("  Exposed tools:");
+  console.log("   • get-trending-topics — Fetch platform trends");
+  console.log("   • analyze-hashtag — Analyze hashtag performance");
+  console.log("   • get-best-posting-time — Optimal posting schedules\n");
 
-  console.log(`📝 Prompt: "${prompt}"\n`);
-  console.log("⏳ Generating content...");
+  console.log("  Exposed agents (as tools):");
+  console.log("   • ask_content-writer — Brand-aware content writer");
+  console.log("   • ask_copywriter — Social media copywriter\n");
 
-  const response = await agent.generate(prompt);
-  console.log("\n🤖 Generated content:");
-  console.log("-------------------------------------------");
-  console.log(response.text);
-  console.log("-------------------------------------------\n");
-
-  // Mastra's eval scorers are designed to work with the agent's internal
-  // message format (MastraDBMessage arrays). For standalone scoring,
-  // they're best used via the agent's `scorers` config or the eval script.
+  // Start the MCP server via stdio transport.
+  // This allows MCP clients to connect via standard input/output.
   //
-  // Key scorer types available:
-  // - Toxicity: Checks for harmful content (0=safe, 1=toxic)
-  // - Tone: Matches content tone to target
-  // - Relevancy: Checks if content addresses the prompt
-  // - Completeness: Checks if all aspects are covered
-  // - Bias: Detects bias in generated content
-  // - Hallucination: Checks for factual errors
-  //
-  // In production (Ch28+), scorers run automatically via the agent's
-  // `scorers` config with sampling (e.g., score 50% of requests).
+  // To connect from Claude Desktop, add to your MCP config:
+  // {
+  //   "mcpServers": {
+  //     "social-media": {
+  //       "command": "npx",
+  //       "args": ["tsx", "src/index.ts"],
+  //       "cwd": "/path/to/learning-mastra"
+  //     }
+  //   }
+  // }
+  console.log("🚀 Starting MCP server (stdio transport)...");
+  console.log("   Connect from Claude Desktop or any MCP client.\n");
 
-  console.log("📊 Evaluation scorers available:");
-  console.log("   • Toxicity — detects harmful/inappropriate content");
-  console.log("   • Tone — checks if tone matches target");
-  console.log("   • Relevancy — checks if content addresses the prompt");
-  console.log("   • Completeness — checks if all points are covered");
-
-  if (response.usage) {
-    console.log(
-      `\n📊 Tokens: ${response.usage.inputTokens ?? 0} in / ${response.usage.outputTokens ?? 0} out`
-    );
-  }
-
-  console.log("\n  For the full evaluation suite, run:");
-  console.log("  npx tsx src/scripts/run-evals.ts");
-
-  console.log("\n✅ Chapter 10 complete! You understand agent evaluation.");
-  console.log("   Next up: Chapter 11 — MCP Servers");
+  await socialMediaMCPServer.startStdio();
 }
 
 main().catch((error) => {
-  console.error("\n❌ Error:", error.message);
+  console.error("❌ Error:", error.message);
   process.exit(1);
 });
