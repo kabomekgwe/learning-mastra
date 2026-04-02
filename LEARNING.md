@@ -1,68 +1,55 @@
-# Chapter 17: Database Layer — PostgreSQL, Drizzle ORM, and Data Models
+# Chapter 18: Authentication with Better Auth
 
 ## What You'll Learn
 
-Design and implement the SaaS data model with Drizzle ORM on PostgreSQL. Tables for organizations, users, brands, content, and schedules.
+Implement authentication (sign up, sign in, sessions) and organization-based authorization using Better Auth. Protect all routes with middleware.
 
 ---
 
 ## Core Concepts
 
-### 1. Data Model
+### 1. Better Auth Setup
+
+- Server: `betterAuth()` with PostgreSQL adapter and organization plugin
+- Client: `createAuthClient()` for React components
+- API: Catch-all route at `/api/auth/[...all]`
+- Middleware: Redirects unauthenticated users to sign-in
+
+### 2. Auth Flow
 
 ```
-organizations (multi-tenant boundary)
-  └── users (with roles: owner/admin/editor/viewer)
-  └── brands (client brands within org)
-       └── content_items (generated content with status flow)
-            └── content_schedules (publishing calendar)
+Sign Up → Create User + Session → Redirect to App
+Sign In → Verify Credentials → Create Session → Redirect to App
+Each Request → Middleware checks session → Allow or redirect
 ```
 
-### 2. Drizzle ORM
+### 3. Organization Plugin
 
-Type-safe SQL queries with TypeScript inference:
+Better Auth's organization plugin adds:
+- Create/join organizations
+- Member roles (owner, admin, member)
+- Invite members by email
+- Switch between organizations
+
+### 4. Protected Routes
 
 ```typescript
-import { db, schema } from "@/db";
-
-// Insert
-const [org] = await db.insert(schema.organizations)
-  .values({ name: "FitPro", slug: "fitpro" })
-  .returning();
-
-// Query
-const brands = await db.query.brands.findMany({
-  where: eq(schema.brands.orgId, orgId),
-});
-```
-
-### 3. Content Status Flow
-
-```
-draft → in_review → approved → scheduled → published
-                  ↘ rejected
-```
-
-### 4. Setup Commands
-
-```bash
-docker-compose up -d                    # Start PostgreSQL
-npx drizzle-kit generate               # Generate migrations
-npx drizzle-kit migrate                # Apply migrations
-npx tsx src/db/seed.ts                  # Seed sample data
+// middleware.ts
+const sessionToken = request.cookies.get("better-auth.session_token");
+if (!sessionToken) redirect("/auth/sign-in");
 ```
 
 ---
 
 ## Key Takeaways
 
-1. **Organizations = tenant boundary** — all data scoped by org
-2. **Drizzle ORM = type-safe SQL** — compile-time query validation
-3. **Content status flow** — draft → review → approved → scheduled → published
-4. **pgvector coexists** — vector store and relational tables in same PostgreSQL
+1. **Better Auth = TypeScript-native auth** — no third-party service required
+2. **Organization plugin = multi-tenancy** — built-in team management
+3. **Middleware = route protection** — every request checked automatically
+4. **Session cookies = stateful auth** — persists across page loads
 
 ---
 
 ## What's Next
 
-**Chapter 18: Authentication with Better Auth** — Add sign-in, org management, and route protection.
+**Chapter 19: Brand Management** — CRUD for brands, knowledge base upload, and voice profiles.
