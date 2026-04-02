@@ -1,123 +1,122 @@
-# Chapter 09: Multi-Agent Systems — Delegation and Supervision
+# Chapter 10: Evals — Measuring Agent Quality
 
 ## What You'll Learn
 
-This chapter introduces **multi-agent systems** — coordinating multiple specialized agents to accomplish complex tasks. You'll build a 4-agent content team led by a supervisor.
+This chapter introduces **evaluation scorers** — automated tools for measuring agent output quality. Instead of manually reading every response, scorers rate content quantitatively.
 
 ---
 
 ## Core Concepts
 
-### 1. Why Multi-Agent?
+### 1. Why Evals?
 
-Single agents struggle with complex tasks that require multiple skills. Multi-agent systems decompose work:
+LLM outputs are non-deterministic. The same prompt can produce different quality results. Evals help you:
+- Detect quality regressions when you change prompts or models
+- Compare model performance (Ollama vs OpenAI, etc.)
+- Set quality gates in CI/CD (fail if quality drops below threshold)
+- Monitor production quality over time
 
-| Approach | Pros | Cons |
-|----------|------|------|
-| **Single generalist agent** | Simple, one model call | Jack-of-all-trades, master of none |
-| **Multi-agent team** | Each agent excels at its role | More complex, more tokens |
+### 2. Scorer Types
 
-### 2. The Supervisor Pattern
+| Type | How It Works | Example |
+|------|-------------|---------|
+| **LLM-graded** | Uses another LLM to judge quality | Toxicity, tone, relevancy |
+| **Rule-based** | Uses code to check criteria | Keyword coverage, length checks |
+| **Statistical** | Computes metrics from data | BLEU score, cosine similarity |
 
-```
-User Request
-    ↓
-┌──────────────────┐
-│  Supervisor       │  ← Orchestrator: decides WHO does WHAT
-│  (has delegation  │
-│   tools)          │
-└──┬───┬───┬───────┘
-   ↓   ↓   ↓
-  ┌─┐ ┌─┐ ┌─┐
-  │C│ │H│ │R│      ← Specialists: each has one focused role
-  │o│ │a│ │e│
-  │p│ │s│ │v│
-  │y│ │h│ │i│
-  └─┘ └─┘ └─┘
-```
-
-### 3. Agent-as-Tool Pattern
-
-The key technique: wrap each specialist's `generate()` as a tool:
+### 3. Available Prebuilt Scorers
 
 ```typescript
-function createDelegationTool(agent: Agent, toolId: string, description: string) {
-  return createTool({
-    id: toolId,
-    description,
-    inputSchema: z.object({ task: z.string() }),
-    outputSchema: z.object({ agentId: z.string(), response: z.string() }),
-    execute: async (inputData) => {
-      const response = await agent.generate(inputData.task);
-      return { agentId: agent.id, response: response.text };
-    },
-  });
-}
+import {
+  createToxicityScorer,
+  createToneScorer,
+  createAnswerRelevancyScorer,
+  createCompletenessScorer,
+  createKeywordCoverageScorer,
+  createBiasScorer,
+  createHallucinationScorer,
+  createFaithfulnessScorer,
+} from "@mastra/evals/scorers/prebuilt";
 ```
 
-The supervisor sees these as regular tools and delegates autonomously.
+| Scorer | Measures | Scale |
+|--------|----------|-------|
+| Toxicity | Harmful/inappropriate content | 0 (safe) - 1 (toxic) |
+| Tone | Match to target tone | 0-1 (1 = perfect match) |
+| Relevancy | Whether answer addresses the question | 0-1 (1 = on-topic) |
+| Completeness | Whether all aspects are covered | 0-1 (1 = complete) |
+| Keyword Coverage | Presence of required keywords | 0-1 (1 = all present) |
+| Bias | Presence of bias | 0-1 (1 = biased) |
+| Hallucination | Factual errors | 0-1 (1 = hallucinating) |
 
-### 4. Our Content Team
+### 4. Using Scorers
 
-| Agent | Role | Tools |
-|-------|------|-------|
-| **Content Supervisor** | Coordinates the team | delegate-to-copywriter, delegate-to-hashtag-researcher, delegate-to-reviewer |
-| **Copywriter** | Writes post text | None (pure generation) |
-| **Hashtag Researcher** | Finds optimal hashtags | analyze-hashtag (from Ch03) |
-| **Content Reviewer** | Checks brand consistency | brand-knowledge-search (from Ch08) |
+```typescript
+const scorer = createToxicityScorer({
+  model: "ollama-cloud/cogito-2.1:671b",
+});
 
-### 5. Delegation Flow
-
+const result = await scorer.run({
+  input: inputMessages,  // Structured agent input
+  output: outputMessages, // Structured agent output
+});
+console.log(result.score); // 0.05 (low toxicity - good!)
 ```
-1. User: "Create an Instagram post about morning workouts"
-2. Supervisor decides to call delegate-to-copywriter
-3. Copywriter generates the post text
-4. Supervisor calls delegate-to-hashtag-researcher
-5. Hashtag agent researches and returns recommendations
-6. Supervisor calls delegate-to-reviewer
-7. Reviewer checks the draft against brand guidelines
-8. Supervisor compiles: post + hashtags + review score
+
+### 5. Attaching Scorers to Agents (Production Pattern)
+
+In production, scorers run automatically with sampling:
+
+```typescript
+const agent = new Agent({
+  id: "my-agent",
+  model: "ollama-cloud/cogito-2.1:671b",
+  instructions: "...",
+  scorers: {
+    toxicity: toxicityScorer,
+    relevancy: relevancyScorer,
+  },
+});
 ```
+
+This automatically evaluates a sample of agent responses.
 
 ---
 
-## Project Structure (Changes from Chapter 08)
+## Project Structure (Changes from Chapter 09)
 
 ```
-src/mastra/
-├── agents/
-│   ├── content-supervisor.ts       # ← NEW: team orchestrator
-│   ├── copywriter-agent.ts         # ← NEW: writing specialist
-│   ├── hashtag-agent.ts            # ← NEW: hashtag specialist
-│   ├── review-agent.ts             # ← NEW: review specialist
-│   └── ...                         # Previous agents
-├── tools/
-│   ├── delegate-to-agent.ts        # ← NEW: delegation tool factory
-│   └── ...                         # Previous tools
-└── index.ts                        # ← UPDATED: all agents registered
+src/
+├── mastra/
+│   └── evals/
+│       └── content-scorers.ts      # ← NEW: toxicity, tone, relevancy, completeness scorers
+├── scripts/
+│   ├── seed-knowledge.ts           # Chapter 08
+│   └── run-evals.ts                # ← NEW: evaluation suite runner
+└── ...
 ```
 
 ---
 
 ## Key Takeaways
 
-1. **Specialists outperform generalists** — focused instructions = better output
-2. **Agent-as-tool is the pattern** — wrap `generate()` in `createTool()`
-3. **The supervisor orchestrates** — it decides the order and what to delegate
-4. **Token cost scales** — each delegation = a separate LLM call
-5. **This team becomes the SaaS engine** — every content request flows through this architecture
+1. **Evals quantify quality** — replace subjective reviews with numbers
+2. **LLM-as-judge works** — use one model to evaluate another
+3. **Run evals in CI** — fail the pipeline if quality drops (Chapter 29)
+4. **Sample in production** — don't eval every request, use sampling
+5. **Multiple dimensions** — score toxicity, relevancy, tone, completeness independently
 
 ---
 
 ## Exercises
 
-1. **Add a specialist**: Create a "Visual Concept" agent that suggests image/video ideas
-2. **Parallel delegation**: Can the supervisor call copywriter and hashtag researcher simultaneously?
-3. **Memory sharing**: Add memory to the supervisor so it remembers past content requests
-4. **Error handling**: What happens if a specialist agent fails? How should the supervisor handle it?
+1. **Custom scorer**: Create a "hashtag count" scorer that checks if posts have 3-10 hashtags
+2. **Threshold alerting**: Modify run-evals to fail if any scorer drops below 0.5
+3. **Model comparison**: Run the same prompts through different models and compare scores
+4. **Regression test**: Change an agent's instructions and see how scores change
 
 ---
 
 ## What's Next
 
-**Chapter 10: Evals — Measuring Agent Quality** — Build evaluation scorers to quantitatively measure content quality, brand consistency, and engagement prediction.
+**Chapter 11: MCP Servers — Exposing Your AI as a Service** — Build an MCP server that exposes your tools to external AI clients.

@@ -1,98 +1,69 @@
 // ============================================
-// Chapter 09: Multi-Agent Systems
+// Chapter 10: Evals - Measuring Agent Quality
 // File: src/index.ts
 // ============================================
 //
-// This chapter demonstrates multi-agent systems — a supervisor
-// that delegates tasks to specialist sub-agents.
+// This chapter introduces evaluation — measuring agent output quality.
+// Scorers are designed to be attached to agents for live evaluation.
 //
-// The Content Supervisor coordinates:
-// - Copywriter (writes the post)
-// - Hashtag Researcher (finds optimal hashtags)
-// - Content Reviewer (checks brand consistency)
+// For standalone evaluation, use the run-evals script:
+//   npx tsx src/scripts/run-evals.ts
 
-import * as readline from "node:readline";
 import { mastra } from "./mastra/index.js";
-import { printStream } from "./utils/stream-printer.js";
-
-function createInterface(): readline.Interface {
-  return readline.createInterface({
-    input: process.stdin,
-    output: process.stdout,
-  });
-}
-
-function askQuestion(
-  rl: readline.Interface,
-  prompt: string
-): Promise<string | null> {
-  return new Promise((resolve) => {
-    rl.question(prompt, (answer) => {
-      const trimmed = answer.trim();
-      if (["exit", "quit", "q"].includes(trimmed.toLowerCase())) {
-        resolve(null);
-      } else {
-        resolve(trimmed);
-      }
-    });
-  });
-}
 
 async function main() {
   console.log("===========================================");
-  console.log(" Chapter 09: Multi-Agent Content Team");
+  console.log(" Chapter 10: Evals - Measuring Agent Quality");
   console.log("===========================================\n");
 
-  // Get the supervisor — it coordinates the whole team
-  const supervisor = mastra.getAgent("content-supervisor");
-  console.log(`✓ Supervisor loaded: "${supervisor.name}"`);
-  console.log("  Team: Copywriter, Hashtag Researcher, Content Reviewer\n");
+  const agent = mastra.getAgent("copywriter-agent");
+  console.log(`✓ Agent: "${agent.name}"\n`);
 
-  console.log("  The supervisor will delegate your request to specialists.");
-  console.log("  Watch it coordinate the team!\n");
-  console.log("  Try:");
-  console.log('  → "Create an Instagram carousel about morning workout routines"');
-  console.log('  → "Write a LinkedIn post about AI in fitness coaching"');
-  console.log('  → "Make a TikTok script about protein shake recipes"\n');
+  // Quick demo: generate content
+  const prompt =
+    "Write a motivational Instagram post about starting your fitness journey in 2025";
 
-  const rl = createInterface();
+  console.log(`📝 Prompt: "${prompt}"\n`);
+  console.log("⏳ Generating content...");
 
-  while (true) {
-    const userInput = await askQuestion(rl, "\n💬 You: ");
-    if (userInput === null) break;
-    if (userInput === "") continue;
+  const response = await agent.generate(prompt);
+  console.log("\n🤖 Generated content:");
+  console.log("-------------------------------------------");
+  console.log(response.text);
+  console.log("-------------------------------------------\n");
 
-    console.log("\n👔 Supervisor coordinating team...\n");
+  // Mastra's eval scorers are designed to work with the agent's internal
+  // message format (MastraDBMessage arrays). For standalone scoring,
+  // they're best used via the agent's `scorers` config or the eval script.
+  //
+  // Key scorer types available:
+  // - Toxicity: Checks for harmful content (0=safe, 1=toxic)
+  // - Tone: Matches content tone to target
+  // - Relevancy: Checks if content addresses the prompt
+  // - Completeness: Checks if all aspects are covered
+  // - Bias: Detects bias in generated content
+  // - Hallucination: Checks for factual errors
+  //
+  // In production (Ch28+), scorers run automatically via the agent's
+  // `scorers` config with sampling (e.g., score 50% of requests).
 
-    // The supervisor will call delegation tools which in turn call
-    // specialist agents. This creates a hierarchy:
-    // User → Supervisor → [Copywriter, Hashtag Researcher, Reviewer]
-    const stream = await supervisor.stream(userInput);
-    await printStream(stream.textStream);
+  console.log("📊 Evaluation scorers available:");
+  console.log("   • Toxicity — detects harmful/inappropriate content");
+  console.log("   • Tone — checks if tone matches target");
+  console.log("   • Relevancy — checks if content addresses the prompt");
+  console.log("   • Completeness — checks if all points are covered");
 
-    // Show delegation trace
-    const toolCalls = await stream.toolCalls;
-    if (toolCalls && toolCalls.length > 0) {
-      console.log("\n\n📋 Delegation trace:");
-      for (const call of toolCalls) {
-        const toolName = call.payload.toolName;
-        const task = (call.payload.args as Record<string, string>)?.task ?? "";
-        console.log(`   → ${toolName}`);
-        console.log(`     Task: "${task.slice(0, 100)}${task.length > 100 ? "..." : ""}"`);
-      }
-    }
-
-    const usage = await stream.usage;
-    if (usage) {
-      console.log(
-        `\n  📊 Total tokens: ${usage.inputTokens ?? 0} in / ${usage.outputTokens ?? 0} out`
-      );
-    }
+  if (response.usage) {
+    console.log(
+      `\n📊 Tokens: ${response.usage.inputTokens ?? 0} in / ${response.usage.outputTokens ?? 0} out`
+    );
   }
 
-  console.log("\n✅ Chapter 09 complete! Multi-agent coordination working.");
-  console.log("   Next up: Chapter 10 — Evals: Measuring Agent Quality");
-  rl.close();
+  console.log("\n  For the full evaluation suite, run:");
+  console.log("  npx tsx src/scripts/run-evals.ts");
+
+  console.log("\n✅ Chapter 10 complete! You understand agent evaluation.");
+  console.log("   Next up: Chapter 11 — MCP Servers");
 }
 
 main().catch((error) => {
