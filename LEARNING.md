@@ -1,4 +1,4 @@
-# Chapter 61: Hierarchical Planning — Plan-Execute-Replan Cycle
+# Chapter 62: Dynamic Teams — Capability Registry & Auto-Assembly
 
 ## Mastra Server (Standalone)
 
@@ -12,7 +12,7 @@ Zero-config deployment: push to GitHub → auto-deploy. Managed PostgreSQL, REST
 
 Type-safe browser client: `MastraClient({ url })` with `client.agents.generate()`, `client.workflows.start()`.
 
-## Complete Feature Reference (61 Chapters)
+## Complete Feature Reference (62 Chapters)
 
 | # | Feature | Key API |
 |---|---------|---------|
@@ -77,3 +77,4 @@ Type-safe browser client: `MastraClient({ url })` with `client.agents.generate()
 | 59 | Action Reversal | `ActionLog`, `revert()`, undo system |
 | 60 | Agent Voting | `voteOnResponse()`, score-based consensus |
 | 61 | Hierarchical Planning | `HierarchicalPlanner`, plan-execute-replan cycle |
+| 62 | Dynamic Teams | `TeamAssembler`, capability registry, auto-assembly |
