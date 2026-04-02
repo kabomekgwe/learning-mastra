@@ -39,10 +39,12 @@ export default function RootLayout({
             gap: "12px",
           }}
         >
-          <span style={{ fontSize: "20px" }}>Social Media AI Agency</span>
-          <span style={{ fontSize: "12px", color: "#666" }}>
-            Powered by Mastra
-          </span>
+          <a href="/" style={{ fontSize: "20px", color: "inherit", textDecoration: "none" }}>Social Media AI Agency</a>
+          <nav style={{ display: "flex", gap: "16px", marginLeft: "auto", fontSize: "14px" }}>
+            <a href="/" style={{ color: "#888", textDecoration: "none" }}>Chat</a>
+            <a href="/content/create" style={{ color: "#888", textDecoration: "none" }}>Create Content</a>
+            <a href="/brands" style={{ color: "#888", textDecoration: "none" }}>Brands</a>
+          </nav>
         </header>
 
         {/* Main content */}
