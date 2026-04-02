@@ -1,4 +1,4 @@
-# Chapter 73: Agentic UX Patterns — Autonomy Dials & Thought Logs
+# Chapter 74: Platform API Adapter — Unified Social Media Interface
 
 ## Mastra Server (Standalone)
 
@@ -12,7 +12,7 @@ Zero-config deployment: push to GitHub → auto-deploy. Managed PostgreSQL, REST
 
 Type-safe browser client: `MastraClient({ url })` with `client.agents.generate()`, `client.workflows.start()`.
 
-## Complete Feature Reference (73 Chapters)
+## Complete Feature Reference (74 Chapters)
 
 | # | Feature | Key API |
 |---|---------|---------|
@@ -89,3 +89,4 @@ Type-safe browser client: `MastraClient({ url })` with `client.agents.generate()
 | 71 | Agent FinOps | `FinOpsTracker`, cost attribution, tenant budgets |
 | 72 | Tool Poisoning Defense | `ToolPoisoningDefense`, trust boundaries, sanitization |
 | 73 | Agentic UX Patterns | `AgentUXController`, autonomy dials, thought logs |
+| 74 | Platform API Adapter | `PlatformAPIManager`, unified social media interface |
