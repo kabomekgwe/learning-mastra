@@ -1,137 +1,174 @@
-# Chapter 04: Structured Output — Type-Safe Agent Responses
+# Chapter 05: Workflows — Orchestrating Multi-Step AI Pipelines
 
 ## What You'll Learn
 
-This chapter introduces **structured output** — forcing agents to return validated JSON matching a Zod schema instead of free-form text. This is essential for building reliable applications where you need to process agent responses programmatically.
+This chapter introduces **Workflows** — deterministic, multi-step pipelines that chain operations in a defined order. Unlike agents that reason freely, workflows follow a fixed path you design upfront.
 
 ---
 
 ## Core Concepts
 
-### 1. Why Structured Output?
+### 1. Workflow vs Agent
 
-Free-form text is great for conversations. But when you're building a SaaS, you need:
-- **Predictable data** — always the same shape, never missing fields
-- **Type safety** — TypeScript knows exactly what the response contains
-- **Programmatic use** — feed the response into UI components, databases, APIs
-- **Validation** — reject responses that don't match the expected schema
+| Aspect | Agent | Workflow |
+|--------|-------|---------|
+| Decision-making | LLM decides what to do | You define the steps |
+| Path | Open-ended, unpredictable | Fixed, deterministic |
+| Use when | Problem requires reasoning | Steps are known upfront |
+| Control | Agent has autonomy | You have full control |
+| Example | "Research and write about X" | "Step 1: fetch data, Step 2: transform, Step 3: validate" |
 
-### 2. Using `structuredOutput` with `generate()`
+### 2. `createStep()` — Building Blocks
 
 ```typescript
+import { createStep } from "@mastra/core/workflows";
 import { z } from "zod";
 
-const schema = z.object({
-  title: z.string(),
-  score: z.number().min(1).max(10),
-  tags: z.array(z.string()),
-});
-
-const response = await agent.generate("Analyze this topic", {
-  structuredOutput: { schema },
-});
-
-// response.object is typed as { title: string; score: number; tags: string[] }
-const data = response.object;
-if (data) {
-  console.log(data.title);  // TypeScript knows this is a string
-  console.log(data.score);  // TypeScript knows this is a number
-}
-```
-
-### 3. Response Shape with Structured Output
-
-| Property | Type | Description |
-|----------|------|-------------|
-| `response.object` | `T \| undefined` | The validated, typed structured data |
-| `response.text` | `string` | Raw text (the JSON string before parsing) |
-| `response.usage` | `Usage` | Token counts |
-| `response.steps` | `Step[]` | Execution steps |
-
-`response.object` is `undefined` when:
-- The LLM failed to produce valid JSON
-- The JSON didn't match the Zod schema
-- A timeout or error occurred
-
-### 4. Schema Design Best Practices
-
-```typescript
-// Use .describe() on every field — the LLM reads these
-const schema = z.object({
-  title: z.string().describe("A catchy title for the content"),
-  score: z.number().min(1).max(10).describe("Engagement prediction 1-10"),
-
-  // Use enums to constrain values
-  tone: z.enum(["casual", "professional", "humorous"]).describe("Content tone"),
-
-  // Use arrays with min/max
-  tags: z.array(z.string()).min(3).max(10).describe("Relevant tags"),
+const myStep = createStep({
+  id: "step-id",
+  inputSchema: z.object({ ... }),   // What this step receives
+  outputSchema: z.object({ ... }),  // What this step produces
+  execute: async ({ inputData, state, setState }) => {
+    // Do work, return data matching outputSchema
+    return { ... };
+  },
 });
 ```
 
-**Tips:**
-- `.describe()` every field — the LLM uses descriptions to generate accurate values
-- Use `.enum()` for fields with known values
-- Use `.min()`/`.max()` to constrain numbers and arrays
-- Keep schemas flat when possible (nested objects are harder for LLMs)
+**Execute function parameters:**
+| Parameter | Description |
+|-----------|-------------|
+| `inputData` | Validated data matching `inputSchema` |
+| `state` | Current workflow state (shared across steps) |
+| `setState` | Function to update workflow state |
+| `requestContext` | User-provided context values |
 
-### 5. Type Inference with `z.infer`
+### 3. `createWorkflow()` — Composing Steps
 
 ```typescript
-const schema = z.object({ title: z.string(), score: z.number() });
+import { createWorkflow } from "@mastra/core/workflows";
 
-// Extract the TypeScript type from the schema
-type MyType = z.infer<typeof schema>;
-// Result: { title: string; score: number }
+const myWorkflow = createWorkflow({
+  id: "my-workflow",
+  inputSchema: z.object({ ... }),   // Workflow input
+  outputSchema: z.object({ ... }),  // Final output
+})
+  .then(step1)    // Step 1
+  .then(step2)    // Step 2 receives step1's output
+  .then(step3)    // Step 3 receives step2's output
+  .commit();      // Finalize
+```
 
-// Use the type in your code
-function process(data: MyType) {
-  console.log(data.title); // full IntelliSense
+### 4. Data Flow
+
+Data flows through steps via `inputSchema`/`outputSchema` matching:
+
+```
+Workflow Input → Step 1 Output → Step 2 Input → Step 2 Output → ...
+```
+
+Each step's `outputSchema` must be compatible with the next step's `inputSchema`.
+
+### 5. Execution
+
+```typescript
+// Register in Mastra
+const mastra = new Mastra({ workflows: { myWorkflow } });
+
+// Get and execute
+const workflow = mastra.getWorkflow("my-workflow");
+const run = await workflow.createRun();
+const result = await run.start({ inputData: { ... } });
+
+// Check result
+if (result.status === "success") {
+  console.log(result.result);  // Typed output
 }
+```
+
+### 6. Result Statuses
+
+| Status | Meaning | Available Data |
+|--------|---------|---------------|
+| `success` | All steps completed | `result`, `steps`, `state` |
+| `failed` | A step threw an error | `error`, `steps` |
+| `suspended` | Waiting for human input (Ch12) | `suspendPayload`, `suspended` |
+| `tripwire` | Blocked by guardrail (Ch13) | `tripwire` |
+| `paused` | Manually paused | `steps` |
+
+### 7. Composition Methods (Preview)
+
+| Method | Description | Chapter |
+|--------|-------------|---------|
+| `.then()` | Sequential chaining | This chapter |
+| `.parallel()` | Run steps concurrently | Chapter 15 |
+| `.branch()` | Conditional routing | Chapter 15 |
+| `.dowhile()` | Repeat while condition true | Chapter 15 |
+| `.dountil()` | Repeat until condition true | Chapter 15 |
+| `.foreach()` | Iterate over arrays | Chapter 15 |
+
+---
+
+## The Content Pipeline
+
+```
+Input: { platform: "instagram", topic: "AI fitness" }
+  │
+  ▼
+┌─────────────┐     ┌─────────────┐     ┌─────────────┐     ┌─────────────┐
+│  Research    │ ──▶ │  Brief      │ ──▶ │  Draft      │ ──▶ │  Review     │
+│  Step        │     │  Step       │     │  Step       │     │  Step       │
+│             │     │             │     │             │     │             │
+│ trends,     │     │ title,      │     │ draft text, │     │ score,      │
+│ hashtags,   │     │ hook,       │     │ word count  │     │ feedback,   │
+│ insights    │     │ key points  │     │             │     │ approved    │
+└─────────────┘     └─────────────┘     └─────────────┘     └─────────────┘
 ```
 
 ---
 
-## Project Structure (Changes from Chapter 03)
+## Project Structure (Changes from Chapter 04)
 
 ```
 src/
-├── index.ts                        # ← REWRITTEN: structured output demo
-├── schemas/
-│   └── content-brief.ts            # ← NEW: ContentBrief Zod schema
+├── index.ts                             # ← REWRITTEN: workflow execution demo
 ├── mastra/
-│   ├── index.ts                    # ← UPDATED: registered brief-agent
-│   └── agents/
-│       ├── ask-agent.ts            # Chapter 01
-│       ├── chat-agent.ts           # Chapter 02
-│       ├── research-agent.ts       # Chapter 03
-│       └── brief-agent.ts          # ← NEW: structured output agent
-└── utils/
-    ├── stream-printer.ts           # Chapter 02
-    └── format-brief.ts             # ← NEW: pretty-print content briefs
+│   ├── index.ts                         # ← UPDATED: registered workflow
+│   ├── agents/                          # Chapters 01-04
+│   ├── tools/                           # Chapter 03
+│   └── workflows/
+│       ├── content-pipeline.ts          # ← NEW: 4-step workflow definition
+│       └── steps/
+│           ├── research-step.ts         # ← NEW: trend research step
+│           ├── brief-step.ts            # ← NEW: content brief generation
+│           ├── draft-step.ts            # ← NEW: content drafting
+│           └── review-step.ts           # ← NEW: quality review & scoring
+├── schemas/                             # Chapter 04
+└── utils/                               # Chapters 02, 04
 ```
 
 ---
 
 ## Key Takeaways
 
-1. **Structured output = typed responses** — `response.object` is fully typed via Zod
-2. **Schema descriptions guide the LLM** — `.describe()` every field for better results
-3. **Always handle undefined** — `response.object` can be undefined if parsing fails
-4. **Reuse schemas** — the `ContentBrief` schema will be used throughout the SaaS
-5. **Structured output works with both `generate()` and `stream()`**
+1. **Workflows are for deterministic pipelines** — use them when you know the steps
+2. **Steps are composable** — small, focused units chained with `.then()`
+3. **Data flows through schemas** — output of one step = input of next
+4. **`.commit()` finalizes** — no more changes after committing
+5. **Results are discriminated unions** — always check `result.status`
+6. **This pipeline is the SaaS backbone** — every content generation feature builds on this
 
 ---
 
 ## Exercises
 
-1. **Add a field**: Add `estimatedReach` (number) to the content brief schema
-2. **Nested schemas**: Create a schema with nested `author` object `{ name, role, expertise }`
-3. **Stream structured output**: Try `agent.stream()` with `structuredOutput` and use `stream.object`
-4. **Multiple schemas**: Create a different schema for each platform (Twitter has character limits, etc.)
+1. **Add a step**: Insert a "keyword extraction" step between Research and Brief
+2. **Error handling**: Make the draft step throw an error and observe `result.status === 'failed'`
+3. **State management**: Add a `stateSchema` to track how long each step takes
+4. **Multiple runs**: Run the same workflow 5 times with different topics, compare quality scores
 
 ---
 
 ## What's Next
 
-**Chapter 05: Workflows — Orchestrating Multi-Step AI Pipelines** — Chain multiple agents into deterministic workflows using `createWorkflow()` and `createStep()`. Build a content production pipeline: research -> brief -> draft -> review.
+**Chapter 06: Memory Layers 1 & 2 — Message History and Observational Memory** — Add persistent memory so agents remember conversations across sessions. Build a Brand Voice Coach that learns your brand's personality.

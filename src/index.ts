@@ -1,114 +1,114 @@
 // ============================================
-// Chapter 04: Structured Output - Type-Safe Agent Responses
+// Chapter 05: Workflows - Orchestrating Multi-Step AI Pipelines
 // File: src/index.ts
 // ============================================
 //
-// This chapter demonstrates structured output — forcing the LLM to return
-// JSON matching a Zod schema instead of free-form text.
+// This chapter demonstrates Mastra workflows — deterministic, multi-step
+// pipelines that chain operations in a defined order.
 //
-// KEY CONCEPTS:
-// 1. structuredOutput option — Pass { schema } to generate()/stream()
-// 2. response.object — The validated, typed structured data
-// 3. Type safety — TypeScript knows the exact shape of the response
-// 4. response.text still contains the raw text (JSON string)
+// We run the Content Production Pipeline:
+// Research → Brief → Draft → Review
+//
+// KEY DIFFERENCE from agents:
+// - Agents decide what to do (open-ended reasoning)
+// - Workflows follow a fixed path (deterministic steps)
+// - Use workflows when you know the steps upfront
 
 import { mastra } from "./mastra/index.js";
-import { contentBriefSchema, type ContentBrief } from "./schemas/content-brief.js";
-import { formatBrief } from "./utils/format-brief.js";
 
 async function main() {
   console.log("===========================================");
-  console.log(" Chapter 04: Structured Output");
+  console.log(" Chapter 05: Workflows - Multi-Step Pipelines");
   console.log("===========================================\n");
 
-  const agent = mastra.getAgent("brief-agent");
-  console.log(`✓ Agent loaded: "${agent.name}"\n`);
+  // Get the workflow from the Mastra registry.
+  // Workflows are registered just like agents, and retrieved by ID.
+  const workflow = mastra.getWorkflow("content-pipeline");
+  console.log(`✓ Workflow loaded: "${workflow.id}"\n`);
 
-  // Define the content request
-  const topic = "AI-powered fitness coaching apps";
-  const platform = "Instagram";
+  // Define the workflow input — this kicks off the pipeline.
+  const input = {
+    platform: "instagram" as const,
+    topic: "AI-powered fitness coaching",
+  };
 
-  console.log(`📋 Generating content brief...`);
-  console.log(`   Topic: "${topic}"`);
-  console.log(`   Platform: ${platform}\n`);
+  console.log(`🚀 Running content pipeline:`);
+  console.log(`   Platform: ${input.platform}`);
+  console.log(`   Topic: "${input.topic}"\n`);
 
-  // Call generate() with the `structuredOutput` option.
+  // Execute the workflow.
   //
-  // KEY API:
-  //   agent.generate(messages, { structuredOutput: { schema } })
+  // Step 1: createRun() — Creates a workflow run instance.
+  //   Each run has its own state and can be tracked independently.
+  //   In production, you'd store the run ID for monitoring.
   //
-  // The `schema` is a Zod schema that defines the exact JSON shape
-  // the LLM must return. Mastra handles:
-  // 1. Adding schema instructions to the prompt
-  // 2. Constraining the LLM's output format
-  // 3. Validating the response against the schema
-  // 4. Typing the response.object with z.infer<typeof schema>
-  const response = await agent.generate(
-    `Create a content brief for the topic "${topic}" targeting ${platform}.
-     The target audience is health-conscious millennials aged 25-35.`,
-    {
-      structuredOutput: {
-        // The Zod schema — the LLM must return JSON matching this shape.
-        schema: contentBriefSchema,
-      },
+  // Step 2: run.start() — Executes all steps sequentially.
+  //   Returns the final result after all steps complete.
+  //   Blocks until the entire pipeline finishes.
+  const run = await workflow.createRun();
+  const result = await run.start({ inputData: input });
+
+  console.log("\n-------------------------------------------");
+  console.log("📊 Pipeline Result:");
+  console.log("-------------------------------------------");
+
+  // The result is a discriminated union based on `status`.
+  // Possible statuses: 'success' | 'failed' | 'suspended' | 'tripwire' | 'paused'
+  if (result.status === "success") {
+    const output = result.result;
+
+    console.log(`\n  Platform:     ${output.platform}`);
+    console.log(`  Content Type: ${output.contentType}`);
+    console.log(`  Quality:      ${output.qualityScore}/10`);
+    console.log(`  Engagement:   ${output.engagementPrediction}/10`);
+    console.log(`  Approved:     ${output.approved ? "✅ Yes" : "❌ No"}`);
+
+    console.log(`\n  📝 Draft:`);
+    console.log(`  ${"-".repeat(40)}`);
+    for (const line of output.draft.split("\n")) {
+      console.log(`  ${line}`);
     }
-  );
+    console.log(`  ${"-".repeat(40)}`);
 
-  // response.object contains the parsed, validated, TYPED data.
-  // TypeScript knows this is ContentBrief (inferred from the schema).
-  // If the LLM returned invalid JSON, this would be undefined.
-  const brief: ContentBrief | undefined = response.object;
-
-  if (brief) {
-    // We can now use the typed data with full IntelliSense
-    console.log(formatBrief(brief));
-
-    // Demonstrate type safety — TypeScript knows all these fields exist
-    console.log("\n📊 Brief Analysis (type-safe access):");
-    console.log(`   Content type: ${brief.contentType}`);
-    console.log(`   Tone: ${brief.tone}`);
-    console.log(`   Hashtag count: ${brief.hashtags.length}`);
-    console.log(`   Key points: ${brief.keyPoints.length}`);
-    console.log(`   Engagement prediction: ${brief.estimatedEngagement}/10`);
-  } else {
-    // This happens when the LLM fails to produce valid JSON.
-    // The raw text is still available for debugging.
-    console.log("⚠️  Failed to generate structured output.");
-    console.log("   Raw text:", response.text);
+    console.log(`\n  💡 Feedback:`);
+    for (const item of output.feedback) {
+      console.log(`     • ${item}`);
+    }
+  } else if (result.status === "failed") {
+    console.log(`\n  ❌ Pipeline failed: ${result.error}`);
+  } else if (result.status === "suspended") {
+    // Suspended workflows are covered in Chapter 12 (Human-in-the-Loop)
+    console.log(`\n  ⏸️  Pipeline suspended (waiting for human input)`);
   }
 
-  // Token usage
-  if (response.usage) {
-    console.log(
-      `\n📊 Tokens: ${response.usage.inputTokens ?? 0} in / ${response.usage.outputTokens ?? 0} out`
-    );
-  }
-
-  // ─── Demo 2: Generate multiple briefs for different platforms ───
+  // ─── Demo 2: Run the pipeline for multiple platforms ───
   console.log("\n\n===========================================");
-  console.log(" Generating briefs for multiple platforms...");
+  console.log(" Running pipeline for multiple platforms...");
   console.log("===========================================\n");
 
-  const platforms = ["Twitter", "LinkedIn", "TikTok"];
+  const platforms = ["twitter", "linkedin", "tiktok"] as const;
 
   for (const p of platforms) {
-    console.log(`⏳ Generating ${p} brief...`);
+    console.log(`\n📌 ${p.toUpperCase()}:`);
+    const multiRun = await workflow.createRun();
+    const multiResult = await multiRun.start({
+      inputData: { platform: p, topic: "Sustainable fashion" },
+    });
 
-    const platformResponse = await agent.generate(
-      `Create a content brief for "${topic}" on ${p}. Target: fitness enthusiasts.`,
-      { structuredOutput: { schema: contentBriefSchema } }
-    );
-
-    if (platformResponse.object) {
-      const b = platformResponse.object;
-      console.log(`   ✓ ${p}: "${b.title}" (${b.contentType}, ${b.tone}, ${b.estimatedEngagement}/10)`);
+    if (multiResult.status === "success") {
+      const o = multiResult.result;
+      console.log(
+        `   ✓ ${o.contentType} | Quality: ${o.qualityScore}/10 | ` +
+          `Engagement: ${o.engagementPrediction}/10 | ` +
+          `${o.approved ? "Approved ✅" : "Needs revision ❌"}`
+      );
     } else {
-      console.log(`   ✗ ${p}: Failed to generate structured brief`);
+      console.log(`   ✗ Failed`);
     }
   }
 
-  console.log("\n✅ Chapter 04 complete! Your agent returns typed, structured data.");
-  console.log("   Next up: Chapter 05 — Workflows: Orchestrating Multi-Step Pipelines");
+  console.log("\n\n✅ Chapter 05 complete! You've built a multi-step content pipeline.");
+  console.log("   Next up: Chapter 06 — Memory: Message History & Observational Memory");
 }
 
 main().catch((error) => {
