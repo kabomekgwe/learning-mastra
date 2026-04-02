@@ -1,23 +1,29 @@
-# Chapter 24: Influencer Discovery with AI
+# Chapter 25: Analytics Dashboard — Reports, Charts, AI Insights
 
 ## What You'll Learn
 
-Build an influencer discovery system using AI agents with hashtag analysis tools to find and match influencers by niche, platform, and audience fit.
+Build an executive dashboard with KPIs, AI-generated weekly reports, and data-to-insight narration.
 
 ---
 
 ## Core Concepts
 
-- **Influencer Agent** — uses hashtag analysis to understand niche landscapes
-- **Tier recommendations** — nano, micro, mid-tier, macro with budget estimates
-- **Collaboration formats** — sponsored posts, takeovers, ambassador programs
-- **Outreach strategies** — personalized approaches per influencer tier
+- **Insights Agent** — transforms raw metrics into natural language analysis
+- **KPI Grid** — key metrics at a glance (content produced, quality, engagement, growth)
+- **Weekly Report** — AI-generated analysis with recommendations and predictions
+- **Data storytelling** — the agent explains WHY metrics changed, not just WHAT changed
 
 ---
 
 ## Key Takeaways
 
-1. AI-powered discovery beats manual searching
-2. Hashtag analysis reveals niche engagement patterns
-3. Tier-based recommendations match budget to impact
-4. Influencer marketing is a premium agency feature
+1. **AI narration > raw charts** — executives want insights, not data
+2. **KPIs at a glance** — 6 key metrics tell the full story
+3. **Weekly reports prove ROI** — agencies show clients their value
+4. **Phase 5 complete** — all core SaaS features built
+
+---
+
+## What's Next
+
+**Chapter 26: Multi-Tenant Architecture** — Organization isolation at DB, RAG, and memory level.
