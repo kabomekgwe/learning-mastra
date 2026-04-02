@@ -1,4 +1,4 @@
-# Chapter 80: Agent-as-a-Service — Agent Catalog & Usage Metering
+# Chapter 81: Custom Eval Scorers — Domain-Specific LLM-as-Judge
 
 ## Mastra Server (Standalone)
 
@@ -12,7 +12,7 @@ Zero-config deployment: push to GitHub → auto-deploy. Managed PostgreSQL, REST
 
 Type-safe browser client: `MastraClient({ url })` with `client.agents.generate()`, `client.workflows.start()`.
 
-## Complete Feature Reference (80 Chapters)
+## Complete Feature Reference (81 Chapters)
 
 | # | Feature | Key API |
 |---|---------|---------|
@@ -96,3 +96,4 @@ Type-safe browser client: `MastraClient({ url })` with `client.agents.generate()
 | 78 | Multimodal Review | `MultimodalReviewer`, format validation, platform reqs |
 | 79 | Social Listening | `SocialListener`, event pipeline, dedup, fan-out |
 | 80 | Agent-as-a-Service | `AgentCatalog`, subscriptions, SLAs, usage metering |
+| 81 | Custom Eval Scorers | `createCustomScorer()`, composite scoring, LLM-as-judge |
