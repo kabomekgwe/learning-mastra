@@ -1,42 +1,38 @@
-# Chapter 27: Role-Based Access Control
+# Chapter 28: Production Hardening
 
 ## What You'll Learn
 
-Implement RBAC with 4 roles, granular permissions, API middleware, and role-gated UI.
+Add production essentials: structured logging, rate limiting, health checks, and graceful degradation.
 
 ---
 
-## Roles
+## Components
 
-| Role | Capabilities |
-|------|-------------|
-| **Owner** | Everything + org management + delete org |
-| **Admin** | Manage team + approve content + configure agents |
-| **Editor** | Create + edit content + chat with agents + community replies |
-| **Viewer** | Read-only access to content, analytics, community |
+| Component | Purpose |
+|-----------|---------|
+| **Structured Logger** | JSON logs with context (org, user, agent, request) |
+| **Rate Limiter** | Per-key request throttling (in-memory, Redis in production) |
+| **Health Check** | `/api/health` reports status of all dependencies |
+| **Error Handling** | Consistent error responses, never expose internals |
 
-## Permissions
+## Health Check Response
 
-32 granular permissions across content, brands, analytics, community, org, and agent domains.
-
-```typescript
-hasPermission("editor", "content:create"); // true
-hasPermission("viewer", "content:create"); // false
-```
-
-## API Middleware
-
-```typescript
-export const POST = withPermission("content:create", async (req, ctx) => {
-  // Only users with content:create permission reach here
-});
+```json
+{
+  "status": "healthy",
+  "checks": {
+    "database": { "status": "ok", "latency": 2 },
+    "llmProvider": { "status": "configured" },
+    "embeddingProvider": { "status": "configured" }
+  }
+}
 ```
 
 ---
 
 ## Key Takeaways
 
-1. Roles are hierarchical — each inherits from lower
-2. Permissions are granular — 32 distinct actions
-3. Middleware enforces at API level — no UI-only checks
-4. Agent access is role-gated — viewers can't generate content
+1. Structured logging = searchable, parseable production logs
+2. Rate limiting protects against abuse and cost overruns
+3. Health checks enable monitoring and alerting
+4. Never expose internal errors to users
