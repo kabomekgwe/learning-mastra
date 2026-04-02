@@ -1,4 +1,4 @@
-# Chapter 57: Graceful Degradation — Partial Results & Fallbacks
+# Chapter 58: Verification Chain — Claim Extraction & CoVe Pipeline
 
 ## Mastra Server (Standalone)
 
@@ -12,7 +12,7 @@ Zero-config deployment: push to GitHub → auto-deploy. Managed PostgreSQL, REST
 
 Type-safe browser client: `MastraClient({ url })` with `client.agents.generate()`, `client.workflows.start()`.
 
-## Complete Feature Reference (57 Chapters)
+## Complete Feature Reference (58 Chapters)
 
 | # | Feature | Key API |
 |---|---------|---------|
@@ -73,3 +73,4 @@ Type-safe browser client: `MastraClient({ url })` with `client.agents.generate()
 | 55 | Agent Contracts | `defineContract()`, behavioral regression testing |
 | 56 | Circuit Breaker | `CircuitBreaker`, CLOSED/OPEN/HALF_OPEN states |
 | 57 | Graceful Degradation | `DegradationPolicy`, partial results, fallbacks |
+| 58 | Verification Chain | `verifyOutput()`, claim extraction, CoVe pipeline |
