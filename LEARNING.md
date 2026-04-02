@@ -1,4 +1,4 @@
-# Chapter 55: Agent Contracts — Behavioral Regression Testing
+# Chapter 56: Circuit Breaker — Fault Tolerance States
 
 ## Mastra Server (Standalone)
 
@@ -12,7 +12,7 @@ Zero-config deployment: push to GitHub → auto-deploy. Managed PostgreSQL, REST
 
 Type-safe browser client: `MastraClient({ url })` with `client.agents.generate()`, `client.workflows.start()`.
 
-## Complete Feature Reference (55 Chapters)
+## Complete Feature Reference (56 Chapters)
 
 | # | Feature | Key API |
 |---|---------|---------|
@@ -71,3 +71,4 @@ Type-safe browser client: `MastraClient({ url })` with `client.agents.generate()
 | 53 | Episodic Consolidation | `EpisodicMemory`, pattern extraction, rules |
 | 54 | A/B Experiment Loop | `ABExperiment`, t-test, winner promotion |
 | 55 | Agent Contracts | `defineContract()`, behavioral regression testing |
+| 56 | Circuit Breaker | `CircuitBreaker`, CLOSED/OPEN/HALF_OPEN states |
