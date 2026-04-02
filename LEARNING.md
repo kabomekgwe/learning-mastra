@@ -1,4 +1,4 @@
-# Chapter 65: Sandboxed Tools — Permission Manifests & Tenant Scoping
+# Chapter 66: Constitutional AI — Principle-Based Enforcement
 
 ## Mastra Server (Standalone)
 
@@ -12,7 +12,7 @@ Zero-config deployment: push to GitHub → auto-deploy. Managed PostgreSQL, REST
 
 Type-safe browser client: `MastraClient({ url })` with `client.agents.generate()`, `client.workflows.start()`.
 
-## Complete Feature Reference (65 Chapters)
+## Complete Feature Reference (66 Chapters)
 
 | # | Feature | Key API |
 |---|---------|---------|
@@ -81,3 +81,4 @@ Type-safe browser client: `MastraClient({ url })` with `client.agents.generate()
 | 63 | Memory Pruning | `MemoryPruner`, relevance scoring, pin/archive |
 | 64 | Shared Memory | `SharedMemory`, namespaces, access control, pub/sub |
 | 65 | Sandboxed Tools | `ToolSandbox`, permission manifests, tenant scoping |
+| 66 | Constitutional AI | `ConstitutionEnforcer`, absolute/default principles |
