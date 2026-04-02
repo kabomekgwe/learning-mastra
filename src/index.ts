@@ -1,23 +1,19 @@
 // ============================================
-// Chapter 08: RAG - Teaching Agents from Documents
+// Chapter 09: Multi-Agent Systems
 // File: src/index.ts
 // ============================================
 //
-// This chapter demonstrates RAG (Retrieval Augmented Generation):
-// The content writer agent queries the brand knowledge base before writing.
+// This chapter demonstrates multi-agent systems — a supervisor
+// that delegates tasks to specialist sub-agents.
 //
-// Prerequisites:
-// 1. PostgreSQL running: docker-compose up -d
-// 2. Knowledge base seeded: npx tsx src/scripts/seed-knowledge.ts
-// 3. OPENAI_API_KEY set (for embeddings)
-//
-// The agent will use the brand-knowledge-search tool to find relevant
-// brand guidelines, then write content aligned with them.
+// The Content Supervisor coordinates:
+// - Copywriter (writes the post)
+// - Hashtag Researcher (finds optimal hashtags)
+// - Content Reviewer (checks brand consistency)
 
 import * as readline from "node:readline";
 import { mastra } from "./mastra/index.js";
-// printStream available from Ch02 — using generate() here to inspect tool calls
-// import { printStream } from "./utils/stream-printer.js";
+import { printStream } from "./utils/stream-printer.js";
 
 function createInterface(): readline.Interface {
   return readline.createInterface({
@@ -44,22 +40,20 @@ function askQuestion(
 
 async function main() {
   console.log("===========================================");
-  console.log(" Chapter 08: RAG - Brand Knowledge Base");
+  console.log(" Chapter 09: Multi-Agent Content Team");
   console.log("===========================================\n");
 
-  const agent = mastra.getAgent("content-writer");
-  console.log(`✓ Agent loaded: "${agent.name}"`);
-  console.log("  This agent queries the brand knowledge base before writing.\n");
+  // Get the supervisor — it coordinates the whole team
+  const supervisor = mastra.getAgent("content-supervisor");
+  console.log(`✓ Supervisor loaded: "${supervisor.name}"`);
+  console.log("  Team: Copywriter, Hashtag Researcher, Content Reviewer\n");
 
-  console.log("  Prerequisites:");
-  console.log("    1. docker-compose up -d (PostgreSQL + pgvector)");
-  console.log("    2. npx tsx src/scripts/seed-knowledge.ts (ingest docs)");
-  console.log("");
-  console.log("  Try these prompts:");
-  console.log('  → "Write an Instagram Reel script about morning workouts"');
-  console.log('  → "Create a Twitter thread about AI in fitness"');
-  console.log('  → "What are our brand voice guidelines?"');
-  console.log("");
+  console.log("  The supervisor will delegate your request to specialists.");
+  console.log("  Watch it coordinate the team!\n");
+  console.log("  Try:");
+  console.log('  → "Create an Instagram carousel about morning workout routines"');
+  console.log('  → "Write a LinkedIn post about AI in fitness coaching"');
+  console.log('  → "Make a TikTok script about protein shake recipes"\n');
 
   const rl = createInterface();
 
@@ -68,49 +62,40 @@ async function main() {
     if (userInput === null) break;
     if (userInput === "") continue;
 
-    console.log("\n🤖 Writer:");
+    console.log("\n👔 Supervisor coordinating team...\n");
 
-    // The agent will automatically call brand-knowledge-search
-    // when it needs brand information. The RAG tool:
-    // 1. Embeds the search query as a vector
-    // 2. Searches PgVector for similar document chunks
-    // 3. Returns the top-K most relevant chunks
-    // 4. The agent uses these chunks to write on-brand content
-    const response = await agent.generate(userInput);
+    // The supervisor will call delegation tools which in turn call
+    // specialist agents. This creates a hierarchy:
+    // User → Supervisor → [Copywriter, Hashtag Researcher, Reviewer]
+    const stream = await supervisor.stream(userInput);
+    await printStream(stream.textStream);
 
-    console.log("-------------------------------------------");
-    console.log(response.text);
-    console.log("-------------------------------------------");
-
-    // Show which tools were used (should show brand-knowledge-search)
-    if (response.steps) {
-      for (const step of response.steps) {
-        if (step.toolCalls && step.toolCalls.length > 0) {
-          console.log("\n🔧 RAG queries:");
-          for (const call of step.toolCalls) {
-            console.log(`   → ${call.payload.toolName}: "${JSON.stringify(call.payload.args)}"`);
-          }
-        }
+    // Show delegation trace
+    const toolCalls = await stream.toolCalls;
+    if (toolCalls && toolCalls.length > 0) {
+      console.log("\n\n📋 Delegation trace:");
+      for (const call of toolCalls) {
+        const toolName = call.payload.toolName;
+        const task = (call.payload.args as Record<string, string>)?.task ?? "";
+        console.log(`   → ${toolName}`);
+        console.log(`     Task: "${task.slice(0, 100)}${task.length > 100 ? "..." : ""}"`);
       }
     }
 
-    if (response.usage) {
+    const usage = await stream.usage;
+    if (usage) {
       console.log(
-        `\n📊 Tokens: ${response.usage.inputTokens ?? 0} in / ${response.usage.outputTokens ?? 0} out`
+        `\n  📊 Total tokens: ${usage.inputTokens ?? 0} in / ${usage.outputTokens ?? 0} out`
       );
     }
   }
 
-  console.log("\n✅ Chapter 08 complete! Your agent uses RAG for on-brand content.");
-  console.log("   Next up: Chapter 09 — Multi-Agent Systems");
-
+  console.log("\n✅ Chapter 09 complete! Multi-agent coordination working.");
+  console.log("   Next up: Chapter 10 — Evals: Measuring Agent Quality");
   rl.close();
 }
 
 main().catch((error) => {
   console.error("\n❌ Error:", error.message);
-  if (error.message?.includes("ECONNREFUSED")) {
-    console.error("\n💡 Hint: Start PostgreSQL with: docker-compose up -d");
-  }
   process.exit(1);
 });

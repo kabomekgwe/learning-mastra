@@ -28,6 +28,10 @@ import { briefAgent } from "./agents/brief-agent.js"; // Chapter 04: structured 
 import { contentPipeline } from "./workflows/content-pipeline.js"; // Chapter 05: workflow
 import { brandCoachAgent } from "./agents/brand-coach.js"; // Chapter 06: agent with memory
 import { contentWriterAgent } from "./agents/content-writer.js"; // Chapter 08: RAG agent
+import { contentSupervisor } from "./agents/content-supervisor.js"; // Chapter 09: multi-agent supervisor
+import { copywriterAgent } from "./agents/copywriter-agent.js"; // Chapter 09: specialist
+import { hashtagAgent } from "./agents/hashtag-agent.js"; // Chapter 09: specialist
+import { reviewAgent } from "./agents/review-agent.js"; // Chapter 09: specialist
 import { PgVector } from "@mastra/pg";
 
 /**
@@ -50,6 +54,10 @@ export const mastra = new Mastra({
     "brief-agent": briefAgent, // Chapter 04: structured output agent
     "brand-coach": brandCoachAgent, // Chapter 06: agent with memory
     "content-writer": contentWriterAgent, // Chapter 08: RAG-enhanced writer
+    "content-supervisor": contentSupervisor, // Chapter 09: team supervisor
+    "copywriter-agent": copywriterAgent, // Chapter 09: specialist
+    "hashtag-agent": hashtagAgent, // Chapter 09: specialist
+    "review-agent": reviewAgent, // Chapter 09: specialist
   },
   // Chapter 05: Register workflows
   workflows: {

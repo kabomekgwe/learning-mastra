@@ -1,167 +1,123 @@
-# Chapter 08: RAG — Teaching Agents from Documents
+# Chapter 09: Multi-Agent Systems — Delegation and Supervision
 
 ## What You'll Learn
 
-This chapter introduces **RAG (Retrieval Augmented Generation)** — the technique of feeding agents relevant document knowledge before generating responses. Your content writer now consults the brand knowledge base before writing anything.
+This chapter introduces **multi-agent systems** — coordinating multiple specialized agents to accomplish complex tasks. You'll build a 4-agent content team led by a supervisor.
 
 ---
 
 ## Core Concepts
 
-### 1. What is RAG?
+### 1. Why Multi-Agent?
 
-RAG = **Retrieve** relevant context, then **Generate** with it.
+Single agents struggle with complex tasks that require multiple skills. Multi-agent systems decompose work:
 
-Without RAG: Agent writes from general knowledge → might be off-brand
-With RAG: Agent retrieves brand guidelines first → writes on-brand content
+| Approach | Pros | Cons |
+|----------|------|------|
+| **Single generalist agent** | Simple, one model call | Jack-of-all-trades, master of none |
+| **Multi-agent team** | Each agent excels at its role | More complex, more tokens |
 
-```
-User: "Write an Instagram post about morning workouts"
-  ↓
-Agent calls brand-knowledge-search("Instagram content guidelines morning workouts")
-  ↓
-RAG returns: "Instagram: Carousel posts for education, Reels for quick tips..."
-           + "Tone: Motivational, energetic, inclusive"
-           + "Hashtags: #FitPro #SmartTraining"
-  ↓
-Agent writes on-brand content using the retrieved guidelines
-```
-
-### 2. The RAG Pipeline
+### 2. The Supervisor Pattern
 
 ```
-Documents → Chunk → Embed → Store (ingestion)
-Query → Embed → Search → Retrieve → Generate (retrieval)
+User Request
+    ↓
+┌──────────────────┐
+│  Supervisor       │  ← Orchestrator: decides WHO does WHAT
+│  (has delegation  │
+│   tools)          │
+└──┬───┬───┬───────┘
+   ↓   ↓   ↓
+  ┌─┐ ┌─┐ ┌─┐
+  │C│ │H│ │R│      ← Specialists: each has one focused role
+  │o│ │a│ │e│
+  │p│ │s│ │v│
+  │y│ │h│ │i│
+  └─┘ └─┘ └─┘
 ```
 
-**Ingestion** (one-time):
-1. **Load**: Read documents (`.txt`, `.pdf`, `.html`)
-2. **Chunk**: Split into smaller pieces (512 chars, 50 overlap)
-3. **Embed**: Convert each chunk to a vector (1536-dim for OpenAI)
-4. **Store**: Save vectors in PgVector
+### 3. Agent-as-Tool Pattern
 
-**Retrieval** (per query):
-1. **Embed query**: Convert user's question to a vector
-2. **Search**: Find top-K most similar chunks in PgVector
-3. **Inject**: Add retrieved chunks to the LLM context
-4. **Generate**: LLM writes using the retrieved information
+The key technique: wrap each specialist's `generate()` as a tool:
 
-### 3. Key APIs
-
-**MDocument** — Document loading and chunking:
 ```typescript
-import { MDocument } from "@mastra/rag";
-
-const doc = MDocument.fromText("...");     // or fromPdf, fromHtml
-const chunks = await doc.chunk({ strategy: "recursive", size: 512, overlap: 50 });
-const embeddings = await doc.embed({ provider: "OPEN_AI", model: "text-embedding-3-small" });
+function createDelegationTool(agent: Agent, toolId: string, description: string) {
+  return createTool({
+    id: toolId,
+    description,
+    inputSchema: z.object({ task: z.string() }),
+    outputSchema: z.object({ agentId: z.string(), response: z.string() }),
+    execute: async (inputData) => {
+      const response = await agent.generate(inputData.task);
+      return { agentId: agent.id, response: response.text };
+    },
+  });
+}
 ```
 
-**PgVector** — Vector storage and querying:
-```typescript
-import { PgVector } from "@mastra/pg";
+The supervisor sees these as regular tools and delegates autonomously.
 
-const pgVector = new PgVector({ connectionString: "postgresql://..." });
-await pgVector.createIndex({ indexName: "brand-knowledge", dimension: 1536, metric: "cosine" });
-await pgVector.upsert({ indexName: "brand-knowledge", vectors: embeddings, metadata: [...] });
+### 4. Our Content Team
+
+| Agent | Role | Tools |
+|-------|------|-------|
+| **Content Supervisor** | Coordinates the team | delegate-to-copywriter, delegate-to-hashtag-researcher, delegate-to-reviewer |
+| **Copywriter** | Writes post text | None (pure generation) |
+| **Hashtag Researcher** | Finds optimal hashtags | analyze-hashtag (from Ch03) |
+| **Content Reviewer** | Checks brand consistency | brand-knowledge-search (from Ch08) |
+
+### 5. Delegation Flow
+
 ```
-
-**createVectorQueryTool** — Ready-made RAG tool for agents:
-```typescript
-import { createVectorQueryTool } from "@mastra/rag";
-
-const tool = createVectorQueryTool({
-  id: "brand-knowledge-search",
-  description: "Search brand knowledge base",
-  vectorStoreName: "pgVector",
-  indexName: "brand-knowledge",
-  topK: 5,
-});
-```
-
-### 4. Chunking Strategies
-
-| Strategy | Best For | How It Works |
-|----------|----------|-------------|
-| `recursive` | Prose, articles | Splits by paragraphs → sentences → characters |
-| `character` | Fixed-size needs | Splits at exact character boundaries |
-| `markdown` | Structured docs | Splits at heading boundaries |
-
-**Parameters:**
-- `size`: Max characters per chunk (512 is a good default)
-- `overlap`: Shared characters between chunks (50 preserves context at boundaries)
-
-### 5. Vector Similarity
-
-Embeddings are high-dimensional vectors where similar text = similar vectors. PgVector supports three distance metrics:
-
-| Metric | Best For | How It Measures |
-|--------|----------|----------------|
-| `cosine` | Text similarity (default) | Angle between vectors |
-| `l2` | Exact distance | Euclidean distance |
-| `innerProduct` | Dot product scoring | Magnitude matters |
-
----
-
-## Setup
-
-```bash
-# 1. Start PostgreSQL with pgvector
-docker-compose up -d
-
-# 2. Seed the knowledge base
-npx tsx src/scripts/seed-knowledge.ts
-
-# 3. Chat with the RAG-enhanced writer
-npm run dev
+1. User: "Create an Instagram post about morning workouts"
+2. Supervisor decides to call delegate-to-copywriter
+3. Copywriter generates the post text
+4. Supervisor calls delegate-to-hashtag-researcher
+5. Hashtag agent researches and returns recommendations
+6. Supervisor calls delegate-to-reviewer
+7. Reviewer checks the draft against brand guidelines
+8. Supervisor compiles: post + hashtags + review score
 ```
 
 ---
 
-## Project Structure (Changes from Chapter 07)
+## Project Structure (Changes from Chapter 08)
 
 ```
-├── docker-compose.yml                  # ← NEW: PostgreSQL + pgvector
-├── data/brand-docs/
-│   ├── fitpro-brand-guide.txt          # ← NEW: brand voice guide
-│   └── fitpro-content-strategy.txt     # ← NEW: content strategy doc
-├── src/
-│   ├── index.ts                        # ← REWRITTEN: RAG demo
-│   ├── scripts/
-│   │   └── seed-knowledge.ts           # ← NEW: document ingestion script
-│   ├── mastra/
-│   │   ├── index.ts                    # ← UPDATED: added vectors config
-│   │   ├── rag/
-│   │   │   └── ingest.ts              # ← NEW: ingestion pipeline
-│   │   ├── tools/
-│   │   │   └── brand-knowledge.ts     # ← NEW: vector query tool
-│   │   └── agents/
-│   │       └── content-writer.ts      # ← NEW: RAG-enhanced writer
-│   └── ...
+src/mastra/
+├── agents/
+│   ├── content-supervisor.ts       # ← NEW: team orchestrator
+│   ├── copywriter-agent.ts         # ← NEW: writing specialist
+│   ├── hashtag-agent.ts            # ← NEW: hashtag specialist
+│   ├── review-agent.ts             # ← NEW: review specialist
+│   └── ...                         # Previous agents
+├── tools/
+│   ├── delegate-to-agent.ts        # ← NEW: delegation tool factory
+│   └── ...                         # Previous tools
+└── index.ts                        # ← UPDATED: all agents registered
 ```
 
 ---
 
 ## Key Takeaways
 
-1. **RAG = retrieve then generate** — agents consult documents before responding
-2. **Chunking matters** — smaller, well-overlapped chunks give better retrieval
-3. **Embeddings enable semantic search** — find by meaning, not keywords
-4. **PgVector stores everything** — vectors + metadata in PostgreSQL
-5. **createVectorQueryTool simplifies** — one function wraps the full RAG query
-6. **This is the SaaS's brand engine** — every client's brand knowledge lives in vectors
+1. **Specialists outperform generalists** — focused instructions = better output
+2. **Agent-as-tool is the pattern** — wrap `generate()` in `createTool()`
+3. **The supervisor orchestrates** — it decides the order and what to delegate
+4. **Token cost scales** — each delegation = a separate LLM call
+5. **This team becomes the SaaS engine** — every content request flows through this architecture
 
 ---
 
 ## Exercises
 
-1. **Add a document**: Create a new brand doc and re-run the seed script
-2. **Metadata filtering**: Add `brandId` metadata and filter queries by brand
-3. **Chunk size experiment**: Try chunk sizes of 256, 512, 1024 and compare retrieval quality
-4. **Multiple brands**: Ingest docs for a second brand and query with metadata filters
+1. **Add a specialist**: Create a "Visual Concept" agent that suggests image/video ideas
+2. **Parallel delegation**: Can the supervisor call copywriter and hashtag researcher simultaneously?
+3. **Memory sharing**: Add memory to the supervisor so it remembers past content requests
+4. **Error handling**: What happens if a specialist agent fails? How should the supervisor handle it?
 
 ---
 
 ## What's Next
 
-**Chapter 09: Multi-Agent Systems — Delegation and Supervision** — Build a 4-agent content team with a supervisor that delegates to specialist sub-agents.
+**Chapter 10: Evals — Measuring Agent Quality** — Build evaluation scorers to quantitatively measure content quality, brand consistency, and engagement prediction.
