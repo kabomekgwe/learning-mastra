@@ -1,4 +1,4 @@
-# Chapter 58: Verification Chain — Claim Extraction & CoVe Pipeline
+# Chapter 59: Action Reversal — Undo System
 
 ## Mastra Server (Standalone)
 
@@ -12,7 +12,7 @@ Zero-config deployment: push to GitHub → auto-deploy. Managed PostgreSQL, REST
 
 Type-safe browser client: `MastraClient({ url })` with `client.agents.generate()`, `client.workflows.start()`.
 
-## Complete Feature Reference (58 Chapters)
+## Complete Feature Reference (59 Chapters)
 
 | # | Feature | Key API |
 |---|---------|---------|
@@ -74,3 +74,4 @@ Type-safe browser client: `MastraClient({ url })` with `client.agents.generate()
 | 56 | Circuit Breaker | `CircuitBreaker`, CLOSED/OPEN/HALF_OPEN states |
 | 57 | Graceful Degradation | `DegradationPolicy`, partial results, fallbacks |
 | 58 | Verification Chain | `verifyOutput()`, claim extraction, CoVe pipeline |
+| 59 | Action Reversal | `ActionLog`, `revert()`, undo system |
