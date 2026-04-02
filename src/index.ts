@@ -1,147 +1,114 @@
 // ============================================
-// Chapter 03: Tools - Giving Agents Real-World Capabilities
+// Chapter 04: Structured Output - Type-Safe Agent Responses
 // File: src/index.ts
 // ============================================
 //
-// This chapter upgrades the chat to use the Research Agent which has tools.
-// The agent now autonomously decides when to call tools based on your question.
-// Watch the agent call trending-topics, hashtag-analyzer, or posting-time tools.
+// This chapter demonstrates structured output — forcing the LLM to return
+// JSON matching a Zod schema instead of free-form text.
 //
-// KEY DIFFERENCE from Chapter 02:
-// - The agent now has tools — it can fetch data, not just reason about it
-// - Tool calls happen transparently within generate()/stream()
-// - The response includes toolCalls and toolResults you can inspect
+// KEY CONCEPTS:
+// 1. structuredOutput option — Pass { schema } to generate()/stream()
+// 2. response.object — The validated, typed structured data
+// 3. Type safety — TypeScript knows the exact shape of the response
+// 4. response.text still contains the raw text (JSON string)
 
-import * as readline from "node:readline";
 import { mastra } from "./mastra/index.js";
-// printStream is available from Ch02 but we use generate() here to inspect tool calls
-// import { printStream } from "./utils/stream-printer.js";
-
-type ChatMessage =
-  | { role: "user"; content: string }
-  | { role: "assistant"; content: string };
-
-function createInterface(): readline.Interface {
-  return readline.createInterface({
-    input: process.stdin,
-    output: process.stdout,
-  });
-}
-
-function askQuestion(
-  rl: readline.Interface,
-  prompt: string
-): Promise<string | null> {
-  return new Promise((resolve) => {
-    rl.question(prompt, (answer) => {
-      const trimmed = answer.trim();
-      if (["exit", "quit", "q", "/quit", "/exit"].includes(trimmed.toLowerCase())) {
-        resolve(null);
-      } else {
-        resolve(trimmed);
-      }
-    });
-  });
-}
+import { contentBriefSchema, type ContentBrief } from "./schemas/content-brief.js";
+import { formatBrief } from "./utils/format-brief.js";
 
 async function main() {
   console.log("===========================================");
-  console.log(" Chapter 03: Tools - Real-World Capabilities");
+  console.log(" Chapter 04: Structured Output");
   console.log("===========================================\n");
 
-  // Use the research agent — it has 3 tools attached:
-  // - get-trending-topics: Fetch trends for any platform
-  // - analyze-hashtag: Get hashtag performance metrics
-  // - get-best-posting-time: Optimal posting schedules
-  const agent = mastra.getAgent("research-agent");
-  console.log(`✓ Agent loaded: "${agent.name}"`);
-  console.log("  This agent has tools — ask about trends, hashtags, or posting times.");
-  console.log('  Type "exit" to quit.\n');
+  const agent = mastra.getAgent("brief-agent");
+  console.log(`✓ Agent loaded: "${agent.name}"\n`);
 
-  // Suggest some prompts that will trigger tool usage
-  console.log("  Try these prompts to see tools in action:");
-  console.log('  → "What\'s trending on Instagram right now?"');
-  console.log('  → "Analyze the hashtag #AIMarketing"');
-  console.log('  → "When should I post on LinkedIn for B2B?"');
-  console.log('  → "Give me a full research report for TikTok fitness content"\n');
+  // Define the content request
+  const topic = "AI-powered fitness coaching apps";
+  const platform = "Instagram";
 
-  const messages: ChatMessage[] = [];
-  const rl = createInterface();
+  console.log(`📋 Generating content brief...`);
+  console.log(`   Topic: "${topic}"`);
+  console.log(`   Platform: ${platform}\n`);
 
-  while (true) {
-    const userInput = await askQuestion(rl, "\n💬 You: ");
-    if (userInput === null) break;
-    if (userInput === "") continue;
-
-    messages.push({ role: "user", content: userInput });
-    console.log("\n🔍 Researching...\n");
-
-    // Using generate() instead of stream() here to demonstrate
-    // how tool calls work — we can inspect toolCalls and toolResults
-    // in the response object.
-    //
-    // The flow:
-    // 1. LLM reads the message and decides which tool(s) to call
-    // 2. Mastra validates the tool inputs against Zod schemas
-    // 3. Tool execute() functions run and return results
-    // 4. Results are fed back to the LLM
-    // 5. LLM generates a final response synthesizing the tool data
-    const response = await agent.generate(messages);
-
-    // Display the final synthesized response
-    console.log("🤖 Agent Response:");
-    console.log("-------------------------------------------");
-    console.log(response.text);
-    console.log("-------------------------------------------");
-
-    // Inspect tool calls — this shows you exactly which tools the agent used.
-    // Each step can contain tool calls (the agent might use multiple tools).
-    //
-    // `response.steps` is an array of execution steps:
-    //   - Step 1: Initial LLM call (may include tool calls)
-    //   - Step 2: After tool results are injected, LLM generates final response
-    //   - More steps if the agent chains multiple tool calls
-    // Inspect tool calls from the response steps.
-    // Each step has toolCalls (ToolCallChunk[]) and toolResults (ToolResultChunk[]).
-    // Each chunk has a `payload` property containing the actual data.
-    if (response.steps && response.steps.length > 0) {
-      console.log("\n🔧 Tool Usage:");
-      for (const step of response.steps) {
-        if (step.toolCalls && step.toolCalls.length > 0) {
-          for (const toolCall of step.toolCalls) {
-            // ToolCallChunk.payload contains: { toolCallId, toolName, args }
-            console.log(`   ├─ Called: ${toolCall.payload.toolName}`);
-            console.log(`   │  Input: ${JSON.stringify(toolCall.payload.args, null, 2).split("\n").join("\n   │  ")}`);
-          }
-        }
-        if (step.toolResults && step.toolResults.length > 0) {
-          for (const toolResult of step.toolResults) {
-            // ToolResultChunk.payload contains: { toolCallId, toolName, result }
-            const resultStr = JSON.stringify(toolResult.payload.result);
-            const preview =
-              resultStr.length > 200
-                ? resultStr.slice(0, 200) + "..."
-                : resultStr;
-            console.log(`   └─ Result: ${preview}`);
-          }
-        }
-      }
+  // Call generate() with the `structuredOutput` option.
+  //
+  // KEY API:
+  //   agent.generate(messages, { structuredOutput: { schema } })
+  //
+  // The `schema` is a Zod schema that defines the exact JSON shape
+  // the LLM must return. Mastra handles:
+  // 1. Adding schema instructions to the prompt
+  // 2. Constraining the LLM's output format
+  // 3. Validating the response against the schema
+  // 4. Typing the response.object with z.infer<typeof schema>
+  const response = await agent.generate(
+    `Create a content brief for the topic "${topic}" targeting ${platform}.
+     The target audience is health-conscious millennials aged 25-35.`,
+    {
+      structuredOutput: {
+        // The Zod schema — the LLM must return JSON matching this shape.
+        schema: contentBriefSchema,
+      },
     }
+  );
 
-    // Token usage
-    if (response.usage) {
-      console.log(
-        `\n  📊 Tokens: ${response.usage.inputTokens ?? 0} in / ${response.usage.outputTokens ?? 0} out`
-      );
-    }
+  // response.object contains the parsed, validated, TYPED data.
+  // TypeScript knows this is ContentBrief (inferred from the schema).
+  // If the LLM returned invalid JSON, this would be undefined.
+  const brief: ContentBrief | undefined = response.object;
 
-    messages.push({ role: "assistant", content: response.text });
+  if (brief) {
+    // We can now use the typed data with full IntelliSense
+    console.log(formatBrief(brief));
+
+    // Demonstrate type safety — TypeScript knows all these fields exist
+    console.log("\n📊 Brief Analysis (type-safe access):");
+    console.log(`   Content type: ${brief.contentType}`);
+    console.log(`   Tone: ${brief.tone}`);
+    console.log(`   Hashtag count: ${brief.hashtags.length}`);
+    console.log(`   Key points: ${brief.keyPoints.length}`);
+    console.log(`   Engagement prediction: ${brief.estimatedEngagement}/10`);
+  } else {
+    // This happens when the LLM fails to produce valid JSON.
+    // The raw text is still available for debugging.
+    console.log("⚠️  Failed to generate structured output.");
+    console.log("   Raw text:", response.text);
   }
 
-  console.log("\n✅ Chapter 03 complete! Your agent can now use tools.");
-  console.log("   Next up: Chapter 04 — Structured Output: Type-Safe Responses");
+  // Token usage
+  if (response.usage) {
+    console.log(
+      `\n📊 Tokens: ${response.usage.inputTokens ?? 0} in / ${response.usage.outputTokens ?? 0} out`
+    );
+  }
 
-  rl.close();
+  // ─── Demo 2: Generate multiple briefs for different platforms ───
+  console.log("\n\n===========================================");
+  console.log(" Generating briefs for multiple platforms...");
+  console.log("===========================================\n");
+
+  const platforms = ["Twitter", "LinkedIn", "TikTok"];
+
+  for (const p of platforms) {
+    console.log(`⏳ Generating ${p} brief...`);
+
+    const platformResponse = await agent.generate(
+      `Create a content brief for "${topic}" on ${p}. Target: fitness enthusiasts.`,
+      { structuredOutput: { schema: contentBriefSchema } }
+    );
+
+    if (platformResponse.object) {
+      const b = platformResponse.object;
+      console.log(`   ✓ ${p}: "${b.title}" (${b.contentType}, ${b.tone}, ${b.estimatedEngagement}/10)`);
+    } else {
+      console.log(`   ✗ ${p}: Failed to generate structured brief`);
+    }
+  }
+
+  console.log("\n✅ Chapter 04 complete! Your agent returns typed, structured data.");
+  console.log("   Next up: Chapter 05 — Workflows: Orchestrating Multi-Step Pipelines");
 }
 
 main().catch((error) => {

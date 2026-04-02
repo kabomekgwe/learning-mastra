@@ -24,6 +24,7 @@ import { Mastra } from "@mastra/core";
 import { askAgent } from "./agents/ask-agent.js";
 import { chatAgent } from "./agents/chat-agent.js"; // Chapter 02: streaming chat agent
 import { researchAgent } from "./agents/research-agent.js"; // Chapter 03: agent with tools
+import { briefAgent } from "./agents/brief-agent.js"; // Chapter 04: structured output agent
 
 /**
  * The Mastra instance — central registry for all AI components.
@@ -42,5 +43,6 @@ export const mastra = new Mastra({
     "ask-agent": askAgent,
     "chat-agent": chatAgent, // Chapter 02: multi-turn streaming agent
     "research-agent": researchAgent, // Chapter 03: agent with tools
+    "brief-agent": briefAgent, // Chapter 04: structured output agent
   },
 });

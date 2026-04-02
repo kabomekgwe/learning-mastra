@@ -1,182 +1,137 @@
-# Chapter 03: Tools — Giving Agents Real-World Capabilities
+# Chapter 04: Structured Output — Type-Safe Agent Responses
 
 ## What You'll Learn
 
-This chapter introduces **Tools** — executable functions that extend an agent beyond text generation. With tools, agents can fetch data, call APIs, query databases, and take real-world actions. The LLM autonomously decides which tools to call based on the user's message.
+This chapter introduces **structured output** — forcing agents to return validated JSON matching a Zod schema instead of free-form text. This is essential for building reliable applications where you need to process agent responses programmatically.
 
 ---
 
 ## Core Concepts
 
-### 1. What Are Tools?
+### 1. Why Structured Output?
 
-Tools are functions that agents can call during a conversation. Without tools, agents can only generate text based on their training data. With tools, they can:
+Free-form text is great for conversations. But when you're building a SaaS, you need:
+- **Predictable data** — always the same shape, never missing fields
+- **Type safety** — TypeScript knows exactly what the response contains
+- **Programmatic use** — feed the response into UI components, databases, APIs
+- **Validation** — reject responses that don't match the expected schema
 
-- Fetch real-time data (trends, metrics, news)
-- Call external APIs (social media, analytics, CRM)
-- Perform calculations (engagement rates, growth projections)
-- Take actions (schedule posts, send emails, update databases)
-
-### 2. `createTool()` API
+### 2. Using `structuredOutput` with `generate()`
 
 ```typescript
-import { createTool } from "@mastra/core/tools";
 import { z } from "zod";
 
-const myTool = createTool({
-  id: "unique-tool-id",        // How the tool is referenced
-  description: "...",           // LLM reads this to decide when to call it
-  inputSchema: z.object({...}), // What parameters the tool accepts (Zod)
-  outputSchema: z.object({...}),// What the tool returns (Zod) — optional
-  execute: async ({ context }) => {  // The function that runs
-    // context contains the validated input data
-    return { /* matches outputSchema */ };
-  },
+const schema = z.object({
+  title: z.string(),
+  score: z.number().min(1).max(10),
+  tags: z.array(z.string()),
+});
+
+const response = await agent.generate("Analyze this topic", {
+  structuredOutput: { schema },
+});
+
+// response.object is typed as { title: string; score: number; tags: string[] }
+const data = response.object;
+if (data) {
+  console.log(data.title);  // TypeScript knows this is a string
+  console.log(data.score);  // TypeScript knows this is a number
+}
+```
+
+### 3. Response Shape with Structured Output
+
+| Property | Type | Description |
+|----------|------|-------------|
+| `response.object` | `T \| undefined` | The validated, typed structured data |
+| `response.text` | `string` | Raw text (the JSON string before parsing) |
+| `response.usage` | `Usage` | Token counts |
+| `response.steps` | `Step[]` | Execution steps |
+
+`response.object` is `undefined` when:
+- The LLM failed to produce valid JSON
+- The JSON didn't match the Zod schema
+- A timeout or error occurred
+
+### 4. Schema Design Best Practices
+
+```typescript
+// Use .describe() on every field — the LLM reads these
+const schema = z.object({
+  title: z.string().describe("A catchy title for the content"),
+  score: z.number().min(1).max(10).describe("Engagement prediction 1-10"),
+
+  // Use enums to constrain values
+  tone: z.enum(["casual", "professional", "humorous"]).describe("Content tone"),
+
+  // Use arrays with min/max
+  tags: z.array(z.string()).min(3).max(10).describe("Relevant tags"),
 });
 ```
 
-| Property | Required | Description |
-|----------|----------|-------------|
-| `id` | Yes | Unique identifier for the tool |
-| `description` | Yes | **Most important** — the LLM reads this to decide when to call the tool |
-| `inputSchema` | No | Zod schema for input validation and type inference |
-| `outputSchema` | No | Zod schema for output validation |
-| `execute` | Yes | Async function that receives `{ context: inputData }` |
+**Tips:**
+- `.describe()` every field — the LLM uses descriptions to generate accurate values
+- Use `.enum()` for fields with known values
+- Use `.min()`/`.max()` to constrain numbers and arrays
+- Keep schemas flat when possible (nested objects are harder for LLMs)
 
-### 3. The Description is Everything
-
-The `description` is what the LLM uses to decide **when** to call a tool. Write it as if explaining to a colleague:
+### 5. Type Inference with `z.infer`
 
 ```typescript
-// BAD — too vague
-description: "Get trends"
+const schema = z.object({ title: z.string(), score: z.number() });
 
-// GOOD — specific about what, when, and where
-description: "Get the current trending topics and hashtags for a specific " +
-  "social media platform. Use this when the user asks about what's trending, " +
-  "popular topics, or current trends on Twitter/X, Instagram, LinkedIn, or TikTok."
-```
+// Extract the TypeScript type from the schema
+type MyType = z.infer<typeof schema>;
+// Result: { title: string; score: number }
 
-### 4. Zod Schemas for Type Safety
-
-Zod provides both **runtime validation** (the LLM's output is checked) and **TypeScript type inference** (your `execute` function gets proper types):
-
-```typescript
-const inputSchema = z.object({
-  platform: z.enum(["twitter", "instagram"]).describe("Target platform"),
-  category: z.string().optional().default("general").describe("Topic filter"),
-});
-
-// TypeScript infers: { platform: "twitter" | "instagram"; category?: string }
-```
-
-**Pro tip**: Use `.describe()` on every field. The LLM reads these descriptions to understand what values to provide.
-
-### 5. Attaching Tools to Agents
-
-```typescript
-const agent = new Agent({
-  id: "my-agent",
-  name: "My Agent",
-  instructions: "...",
-  model: "ollama-cloud/cogito-2.1:671b",
-  tools: {
-    "tool-name": myTool,      // Key = how the LLM references it
-    "other-tool": otherTool,
-  },
-});
-```
-
-### 6. How Tool Calling Works (Behind the Scenes)
-
-```
-User: "What's trending on Instagram?"
-  ↓
-LLM reads: instructions + tool descriptions + user message
-  ↓
-LLM decides: "I should call get-trending-topics with { platform: 'instagram' }"
-  ↓
-Mastra: validates input against Zod schema
-  ↓
-Mastra: calls execute({ context: { platform: 'instagram' } })
-  ↓
-Tool returns: { trends: [...], fetchedAt: "..." }
-  ↓
-LLM receives tool result and generates final response with data
-```
-
-### 7. Inspecting Tool Calls in the Response
-
-```typescript
-const response = await agent.generate("What's trending?");
-
-// response.steps — array of execution steps
-for (const step of response.steps) {
-  // step.toolCalls — what the LLM requested
-  for (const call of step.toolCalls) {
-    console.log(call.toolName);  // "get-trending-topics"
-    console.log(call.args);      // { platform: "instagram" }
-  }
-  // step.toolResults — what the tools returned
-  for (const result of step.toolResults) {
-    console.log(result.result);  // { trends: [...] }
-  }
+// Use the type in your code
+function process(data: MyType) {
+  console.log(data.title); // full IntelliSense
 }
 ```
 
 ---
 
-## Tools Created in This Chapter
-
-| Tool | ID | Purpose |
-|------|----|---------|
-| Trending Topics | `get-trending-topics` | Fetches current trends for a platform |
-| Hashtag Analyzer | `analyze-hashtag` | Returns engagement metrics for a hashtag |
-| Posting Time | `get-best-posting-time` | Suggests optimal posting schedules |
-
----
-
-## Project Structure (Changes from Chapter 02)
+## Project Structure (Changes from Chapter 03)
 
 ```
 src/
-├── index.ts                        # ← UPDATED: uses research-agent, shows tool calls
+├── index.ts                        # ← REWRITTEN: structured output demo
+├── schemas/
+│   └── content-brief.ts            # ← NEW: ContentBrief Zod schema
 ├── mastra/
-│   ├── index.ts                    # ← UPDATED: registered research-agent
-│   ├── agents/
-│   │   ├── ask-agent.ts            # Chapter 01
-│   │   ├── chat-agent.ts           # Chapter 02
-│   │   └── research-agent.ts       # ← NEW: agent with 3 tools
-│   └── tools/
-│       ├── trending-topics.ts      # ← NEW: trend fetching tool
-│       ├── hashtag-analyzer.ts     # ← NEW: hashtag analysis tool
-│       └── posting-time.ts         # ← NEW: posting schedule tool
+│   ├── index.ts                    # ← UPDATED: registered brief-agent
+│   └── agents/
+│       ├── ask-agent.ts            # Chapter 01
+│       ├── chat-agent.ts           # Chapter 02
+│       ├── research-agent.ts       # Chapter 03
+│       └── brief-agent.ts          # ← NEW: structured output agent
 └── utils/
-    └── stream-printer.ts           # Chapter 02
+    ├── stream-printer.ts           # Chapter 02
+    └── format-brief.ts             # ← NEW: pretty-print content briefs
 ```
 
 ---
 
 ## Key Takeaways
 
-1. **Tools turn agents from chatbots into assistants** — they can fetch data and take actions
-2. **The description drives tool selection** — spend most of your tool design time on the description
-3. **Zod schemas are dual-purpose** — runtime validation AND TypeScript type inference
-4. **The LLM decides autonomously** — you don't tell it which tool to call, it figures it out
-5. **Multiple tools can be called per turn** — the agent can chain tool calls for comprehensive answers
-6. **System instructions should mention tools** — helps the LLM understand what's available
+1. **Structured output = typed responses** — `response.object` is fully typed via Zod
+2. **Schema descriptions guide the LLM** — `.describe()` every field for better results
+3. **Always handle undefined** — `response.object` can be undefined if parsing fails
+4. **Reuse schemas** — the `ContentBrief` schema will be used throughout the SaaS
+5. **Structured output works with both `generate()` and `stream()`**
 
 ---
 
 ## Exercises
 
-1. **Add a 4th tool**: Create a `competitor-analysis` tool that returns mock competitor data
-2. **Tool chaining**: Ask "Research Instagram fitness content and tell me the best time to post" — observe the agent calling multiple tools
-3. **Error handling**: What happens if a tool throws an error? Try adding `throw new Error("API down")` in a tool's execute function
-4. **Tool descriptions**: Experiment with vague vs. specific descriptions and see how it affects tool selection
+1. **Add a field**: Add `estimatedReach` (number) to the content brief schema
+2. **Nested schemas**: Create a schema with nested `author` object `{ name, role, expertise }`
+3. **Stream structured output**: Try `agent.stream()` with `structuredOutput` and use `stream.object`
+4. **Multiple schemas**: Create a different schema for each platform (Twitter has character limits, etc.)
 
 ---
 
 ## What's Next
 
-**Chapter 04: Structured Output — Type-Safe Agent Responses** — Force agents to return structured JSON matching a Zod schema instead of free-form text. Build a Content Brief Generator with validated, typed output.
+**Chapter 05: Workflows — Orchestrating Multi-Step AI Pipelines** — Chain multiple agents into deterministic workflows using `createWorkflow()` and `createStep()`. Build a content production pipeline: research -> brief -> draft -> review.
