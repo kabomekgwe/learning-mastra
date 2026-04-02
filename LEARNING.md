@@ -1,4 +1,4 @@
-# Chapter 75: Persona Simulation — Virtual Focus Groups & Predictions
+# Chapter 76: Outcome-Based Pricing — Metering & Idempotent Billing
 
 ## Mastra Server (Standalone)
 
@@ -12,7 +12,7 @@ Zero-config deployment: push to GitHub → auto-deploy. Managed PostgreSQL, REST
 
 Type-safe browser client: `MastraClient({ url })` with `client.agents.generate()`, `client.workflows.start()`.
 
-## Complete Feature Reference (75 Chapters)
+## Complete Feature Reference (76 Chapters)
 
 | # | Feature | Key API |
 |---|---------|---------|
@@ -91,3 +91,4 @@ Type-safe browser client: `MastraClient({ url })` with `client.agents.generate()
 | 73 | Agentic UX Patterns | `AgentUXController`, autonomy dials, thought logs |
 | 74 | Platform API Adapter | `PlatformAPIManager`, unified social media interface |
 | 75 | Persona Simulation | `PersonaSimulator`, virtual focus groups, predictions |
+| 76 | Outcome-Based Pricing | `OutcomePricingEngine`, metering, idempotent billing |
