@@ -27,6 +27,7 @@ import { researchAgent } from "./agents/research-agent.js"; // Chapter 03: agent
 import { briefAgent } from "./agents/brief-agent.js"; // Chapter 04: structured output agent
 import { contentPipeline } from "./workflows/content-pipeline.js"; // Chapter 05: workflow
 import { approvalPipeline } from "./workflows/approval-pipeline.js"; // Chapter 12: human-in-loop
+import { contentFactory } from "./workflows/content-factory.js"; // Chapter 15: advanced workflows
 import { brandCoachAgent } from "./agents/brand-coach.js"; // Chapter 06: agent with memory
 import { contentWriterAgent } from "./agents/content-writer.js"; // Chapter 08: RAG agent
 import { contentSupervisor } from "./agents/content-supervisor.js"; // Chapter 09: multi-agent supervisor
@@ -64,6 +65,7 @@ export const mastra = new Mastra({
   workflows: {
     "content-pipeline": contentPipeline,
     "approval-pipeline": approvalPipeline, // Chapter 12: with human approval
+    "content-factory": contentFactory, // Chapter 15: iterative quality refinement
   },
   // Chapter 08: Register vector store for RAG
   vectors: {

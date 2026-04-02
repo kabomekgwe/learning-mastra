@@ -1,60 +1,48 @@
 // ============================================
-// Chapter 14: Provider Switching
+// Chapter 15: Advanced Workflows - Loops, Iteration, Composition
 // File: src/index.ts
 // ============================================
 //
-// Demonstrates model configuration, tier selection, and failover.
+// Demonstrates advanced workflow patterns:
+// - .dountil() for iterative quality refinement
+// - Running the content factory for multiple platforms
 
 import { mastra } from "./mastra/index.js";
-import { getModel, logModelConfig } from "./config/models.js";
-import { generateWithFailover, estimateCost } from "./config/model-factory.js";
 
 async function main() {
   console.log("===========================================");
-  console.log(" Chapter 14: Provider Switching");
+  console.log(" Chapter 15: Advanced Workflows");
   console.log("===========================================\n");
 
-  // Display current model configuration
-  logModelConfig();
+  const workflow = mastra.getWorkflow("content-factory");
+  console.log(`✓ Workflow: "${workflow.id}"\n`);
 
-  console.log("\n  Configure via environment variables:");
-  console.log("    MODEL_PROVIDER=ollama-cloud");
-  console.log("    MODEL_QUALITY=cogito-2.1:671b");
-  console.log("    MODEL_FAST=gemma3");
-  console.log("");
+  // Run the content factory for each platform
+  const platforms = ["twitter", "instagram", "linkedin", "tiktok"] as const;
+  const topic = "AI-powered fitness coaching";
 
-  const agent = mastra.getAgent("copywriter-agent");
-  const prompt = "Write a short Instagram caption about healthy morning habits";
+  console.log(`🏭 Content Factory: "${topic}"\n`);
 
-  console.log(`📝 Generating with failover...`);
-  console.log(`   Primary: ${getModel("quality")}`);
-  console.log(`   Backup:  ${getModel("fast")}\n`);
+  for (const platform of platforms) {
+    console.log(`\n━━━ ${platform.toUpperCase()} ━━━`);
 
-  const response = await generateWithFailover(
-    agent,
-    prompt,
-    getModel("fast") // Fallback to fast model if primary fails
-  );
+    const run = await workflow.createRun();
+    const result = await run.start({
+      inputData: { platform, topic },
+    });
 
-  console.log("🤖 Response:");
-  console.log("-------------------------------------------");
-  console.log(response.text);
-  console.log("-------------------------------------------");
-
-  // Cost estimation
-  if (response.usage) {
-    const cost = estimateCost(
-      response.usage.inputTokens ?? 0,
-      response.usage.outputTokens ?? 0,
-      getModel("quality")
-    );
-    console.log(`\n💰 Cost estimate: $${cost.totalCost.toFixed(6)}`);
-    console.log(`   Input:  ${response.usage.inputTokens} tokens ($${cost.inputCost.toFixed(6)})`);
-    console.log(`   Output: ${response.usage.outputTokens} tokens ($${cost.outputCost.toFixed(6)})`);
+    if (result.status === "success") {
+      const output = result.result;
+      console.log(`  ✅ ${output.contentType} | Score: ${output.qualityScore}/10 | Iterations: ${output.iteration}`);
+      console.log(`  📝 "${output.draft.slice(0, 100)}..."`);
+    } else {
+      console.log(`  ❌ ${result.status}`);
+    }
   }
 
-  console.log("\n✅ Chapter 14 complete! Provider switching configured.");
-  console.log("   Next up: Chapter 15 — Advanced Workflows");
+  console.log("\n\n✅ Chapter 15 complete! Advanced workflow patterns working.");
+  console.log("   Phase 3: ADVANCED MASTRA complete!");
+  console.log("   Next up: Chapter 16 — Next.js Integration (Phase 4: SaaS)");
 }
 
 main().catch((error) => {
