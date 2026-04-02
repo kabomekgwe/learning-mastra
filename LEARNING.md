@@ -1,4 +1,4 @@
-# Chapter 97: Persistent State — File-Backed Key-Value Store
+# Chapter 98: Webhook Receiver — HMAC Validation & Normalization
 
 ## Mastra Server (Standalone)
 
@@ -12,7 +12,7 @@ Zero-config deployment: push to GitHub → auto-deploy. Managed PostgreSQL, REST
 
 Type-safe browser client: `MastraClient({ url })` with `client.agents.generate()`, `client.workflows.start()`.
 
-## Complete Feature Reference (97 Chapters)
+## Complete Feature Reference (98 Chapters)
 
 | # | Feature | Key API |
 |---|---------|---------|
@@ -113,3 +113,4 @@ Type-safe browser client: `MastraClient({ url })` with `client.agents.generate()
 | 95 | RAG Evaluation | Context relevance, faithfulness, answer coverage |
 | 96 | Job Queue | `JobQueue`, priority, retry with backoff |
 | 97 | Persistent State | `PersistentState`, file-backed, TTL, namespaces |
+| 98 | Webhook Receiver | HMAC validation, normalization, idempotency |
