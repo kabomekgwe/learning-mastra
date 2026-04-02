@@ -1,4 +1,4 @@
-# Chapter 66: Constitutional AI — Principle-Based Enforcement
+# Chapter 67: Context Engineering — Priority Budgets & Compression
 
 ## Mastra Server (Standalone)
 
@@ -12,7 +12,7 @@ Zero-config deployment: push to GitHub → auto-deploy. Managed PostgreSQL, REST
 
 Type-safe browser client: `MastraClient({ url })` with `client.agents.generate()`, `client.workflows.start()`.
 
-## Complete Feature Reference (66 Chapters)
+## Complete Feature Reference (67 Chapters)
 
 | # | Feature | Key API |
 |---|---------|---------|
@@ -82,3 +82,4 @@ Type-safe browser client: `MastraClient({ url })` with `client.agents.generate()
 | 64 | Shared Memory | `SharedMemory`, namespaces, access control, pub/sub |
 | 65 | Sandboxed Tools | `ToolSandbox`, permission manifests, tenant scoping |
 | 66 | Constitutional AI | `ConstitutionEnforcer`, absolute/default principles |
+| 67 | Context Engineering | `ContextEngine`, priority budgets, compression |
