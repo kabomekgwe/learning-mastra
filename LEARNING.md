@@ -1,4 +1,4 @@
-# Chapter 99: Shadow Deployment — Fork, Compare & Promote
+# Chapter 100: Advanced Composition — MapReduce, Decorator & Circuit
 
 ## Mastra Server (Standalone)
 
@@ -12,7 +12,7 @@ Zero-config deployment: push to GitHub → auto-deploy. Managed PostgreSQL, REST
 
 Type-safe browser client: `MastraClient({ url })` with `client.agents.generate()`, `client.workflows.start()`.
 
-## Complete Feature Reference (99 Chapters)
+## Complete Feature Reference (100 Chapters)
 
 | # | Feature | Key API |
 |---|---------|---------|
@@ -115,3 +115,4 @@ Type-safe browser client: `MastraClient({ url })` with `client.agents.generate()
 | 97 | Persistent State | `PersistentState`, file-backed, TTL, namespaces |
 | 98 | Webhook Receiver | HMAC validation, normalization, idempotency |
 | 99 | Shadow Deployment | `ShadowDeployment`, fork, compare, promote/rollback |
+| 100 | Advanced Composition | `mapReduce()`, `decorateAgent()`, `circuit()` |
