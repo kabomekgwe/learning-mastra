@@ -1,4 +1,4 @@
-# Chapter 93: Agentic RAG — Agent-Controlled Retrieval
+# Chapter 94: Multi-Index Router — Query Routing Across Knowledge Bases
 
 ## Mastra Server (Standalone)
 
@@ -12,7 +12,7 @@ Zero-config deployment: push to GitHub → auto-deploy. Managed PostgreSQL, REST
 
 Type-safe browser client: `MastraClient({ url })` with `client.agents.generate()`, `client.workflows.start()`.
 
-## Complete Feature Reference (93 Chapters)
+## Complete Feature Reference (94 Chapters)
 
 | # | Feature | Key API |
 |---|---------|---------|
@@ -109,3 +109,4 @@ Type-safe browser client: `MastraClient({ url })` with `client.agents.generate()
 | 91 | A2A Protocol | `A2ARegistry`, agent cards, task envelopes |
 | 92 | Agent Composition | `pipe()`, `parallel()`, `conditional()`, `fallback()` |
 | 93 | Agentic RAG | Agent-controlled retrieval, query formulation |
+| 94 | Multi-Index Router | `MultiIndexRouter`, query routing, result fusion |
