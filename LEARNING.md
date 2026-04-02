@@ -1,4 +1,4 @@
-# Chapter 62: Dynamic Teams — Capability Registry & Auto-Assembly
+# Chapter 63: Memory Pruning — Relevance Scoring & Archival
 
 ## Mastra Server (Standalone)
 
@@ -12,7 +12,7 @@ Zero-config deployment: push to GitHub → auto-deploy. Managed PostgreSQL, REST
 
 Type-safe browser client: `MastraClient({ url })` with `client.agents.generate()`, `client.workflows.start()`.
 
-## Complete Feature Reference (62 Chapters)
+## Complete Feature Reference (63 Chapters)
 
 | # | Feature | Key API |
 |---|---------|---------|
@@ -78,3 +78,4 @@ Type-safe browser client: `MastraClient({ url })` with `client.agents.generate()
 | 60 | Agent Voting | `voteOnResponse()`, score-based consensus |
 | 61 | Hierarchical Planning | `HierarchicalPlanner`, plan-execute-replan cycle |
 | 62 | Dynamic Teams | `TeamAssembler`, capability registry, auto-assembly |
+| 63 | Memory Pruning | `MemoryPruner`, relevance scoring, pin/archive |
