@@ -1,126 +1,113 @@
-# Chapter 01: Hello Mastra — Your First AI Agent
+# Chapter 02: Streaming Responses and Conversation UX
 
 ## What You'll Learn
 
-This chapter introduces the **Mastra AI framework** and its most fundamental building block: the **Agent**. By the end, you'll have a working CLI agent powered by Ollama Cloud that can answer social media marketing questions.
+This chapter introduces **streaming** — the ability to display agent responses token-by-token in real-time instead of waiting for the complete response. You'll also build a **multi-turn conversation loop** that maintains message history across turns.
 
 ---
 
 ## Core Concepts
 
-### 1. What is Mastra?
+### 1. `generate()` vs `stream()`
 
-Mastra is a **TypeScript-first framework** for building production-ready AI applications. Created by the team behind Gatsby (Y Combinator W25), it provides:
+Mastra agents have two primary methods for getting responses:
 
-- **Agents** — LLM-powered entities with personalities and capabilities
-- **Tools** — Functions agents can call to interact with external systems
-- **Workflows** — Deterministic multi-step pipelines for complex tasks
-- **Memory** — 4-layer system for conversation persistence and recall
-- **RAG** — Retrieval Augmented Generation for knowledge-grounded responses
-- **MCP** — Model Context Protocol for exposing AI as services
-- **Evals** — Quality measurement and regression detection
-
-**Why Mastra over LangChain/CrewAI?**
-- TypeScript-native (not ported from Python)
-- Batteries-included (agents + workflows + memory + RAG in one framework)
-- 3,578 models from 95+ providers via a unified model router
-- Built-in observability and evaluation
-
-### 2. The Agent Class
-
-An Agent wraps an LLM with instructions (system prompt) and capabilities (tools, memory).
+| Method | Behavior | Use Case |
+|--------|----------|----------|
+| `generate()` | Waits for complete response, returns all at once | Background processing, batch jobs, testing |
+| `stream()` | Returns immediately with a stream object, yields tokens in real-time | User-facing chat, live previews, interactive UX |
 
 ```typescript
-import { Agent } from "@mastra/core/agent";
+// generate() — waits for everything
+const response = await agent.generate("Hello");
+console.log(response.text); // Full response at once
 
-const myAgent = new Agent({
-  id: "unique-id",           // Used for registry lookup
-  name: "Display Name",      // Human-readable name
-  instructions: "...",       // System prompt — defines behavior
-  model: "provider/model",   // LLM to use
-});
+// stream() — real-time tokens
+const stream = await agent.stream("Hello");
+for await (const chunk of stream.textStream) {
+  process.stdout.write(chunk); // Chunk by chunk
+}
 ```
 
-**Constructor options:**
+### 2. The Stream Object
+
+`agent.stream()` returns an object with several properties:
+
 | Property | Type | Description |
 |----------|------|-------------|
-| `id` | `string` | Unique identifier for registry lookup |
-| `name` | `string` | Human-readable display name |
-| `instructions` | `string` | System prompt defining agent behavior |
-| `model` | `string` | Model in `"provider/model-name"` format |
+| `textStream` | `AsyncIterable<string>` | Yields text chunks in real-time |
+| `toolCalls` | `Promise<ToolCall[]>` | Resolves when tool calls complete (Ch03) |
+| `toolResults` | `Promise<ToolResult[]>` | Resolves with tool outputs (Ch03) |
+| `steps` | `Promise<Step[]>` | Resolves with reasoning steps |
+| `usage` | `Promise<Usage>` | Resolves with token counts AFTER stream completes |
 
-### 3. The `generate()` Method
+**Important**: `usage` is a Promise, not a value. You must `await` it, and it only resolves after the textStream is fully consumed.
 
-`generate()` sends a prompt to the LLM and returns the **complete response** after all processing.
+### 3. Message History
 
-```typescript
-const response = await agent.generate("Your question here");
-```
-
-**Response shape:**
-| Property | Type | Description |
-|----------|------|-------------|
-| `text` | `string` | The agent's text response |
-| `toolCalls` | `array` | Tools the agent invoked (Chapter 03) |
-| `toolResults` | `array` | Results from tool executions (Chapter 03) |
-| `steps` | `array` | Reasoning steps taken |
-| `usage` | `object` | Token counts: `{ inputTokens, outputTokens, totalTokens }` |
-
-### 4. The Mastra Registry
-
-The `Mastra` class is the central hub that manages all your AI components.
+Multi-turn conversations require passing the full message history to `stream()`:
 
 ```typescript
-import { Mastra } from "@mastra/core";
+const messages = [
+  { role: "user", content: "I run a fitness brand" },
+  { role: "assistant", content: "Great! What platforms..." },
+  { role: "user", content: "Mainly Instagram" },
+];
 
-const mastra = new Mastra({
-  agents: { "agent-id": agentInstance },
-  // Later chapters add: tools, workflows, memory, storage, mcpServers
-});
-
-// Retrieve agents by ID
-const agent = mastra.getAgent("agent-id");
+// Pass the full history — the agent sees the entire conversation
+const stream = await agent.stream({ messages });
 ```
 
-### 5. Model Routing
+**Message roles:**
+| Role | Meaning |
+|------|---------|
+| `"user"` | Message from the human |
+| `"assistant"` | Message from the agent |
+| `"system"` | System-level instruction (rarely used directly — instructions handle this) |
 
-Mastra uses a unified format to specify any model from any provider:
+### 4. Async Iterables
 
+`textStream` is an **async iterable** — consumed with `for await...of`:
+
+```typescript
+for await (const chunk of stream.textStream) {
+  // Each chunk is a string fragment
+  // Could be a word, part of a word, or multiple words
+  process.stdout.write(chunk);
+}
 ```
-"provider/model-name"
+
+**Why `process.stdout.write()` instead of `console.log()`?**
+- `console.log()` adds a newline after each call
+- `process.stdout.write()` does not — so chunks appear on the same line
+- This creates the "typing" effect users expect from chat interfaces
+
+### 5. Token Usage Tracking
+
+Tracking token usage helps you:
+- Estimate costs (Ollama Cloud charges per token)
+- Optimize prompts (shorter prompts = fewer input tokens)
+- Detect context window limits (models have max token limits)
+
+```typescript
+const usage = await stream.usage;
+// { inputTokens: 150, outputTokens: 200, totalTokens: 350 }
 ```
-
-For **Ollama Cloud**: `"ollama-cloud/cogito-2.1:671b"`
-
-The model router automatically:
-- Resolves the provider SDK
-- Reads the API key from environment (`OLLAMA_API_KEY`)
-- Handles authentication and request formatting
-
-**Available Ollama Cloud models** (34 total):
-- `cogito-2.1:671b` — Strong general-purpose reasoning
-- `deepseek-v3` — Excellent for complex analysis
-- `qwen3` — Multilingual capable
-- `mistral-large` — Good structured output
-- `gemma3` — Efficient for simple tasks
 
 ---
 
-## Project Structure
+## Project Structure (Changes from Chapter 01)
 
 ```
-learning-mastra/
-├── src/
-│   ├── index.ts                    # CLI entry point
-│   └── mastra/
-│       ├── index.ts                # Mastra instance (central registry)
-│       └── agents/
-│           └── ask-agent.ts        # Our first agent definition
-├── package.json
-├── tsconfig.json
-├── .env.example                    # Environment variable template
-├── .gitignore
-└── LEARNING.md                     # This file
+src/
+├── index.ts                        # ← REWRITTEN: multi-turn chat loop
+├── mastra/
+│   ├── index.ts                    # ← UPDATED: registered chat-agent
+│   └── agents/
+│       ├── ask-agent.ts            # Chapter 01 (unchanged)
+│       └── chat-agent.ts           # ← NEW: conversational agent
+└── utils/
+    └── stream-printer.ts           # ← NEW: stream consumption utility
 ```
 
 ---
@@ -128,38 +115,32 @@ learning-mastra/
 ## How to Run
 
 ```bash
-# 1. Install dependencies
-npm install
-
-# 2. Set up your environment
-cp .env.example .env
-# Edit .env and add your OLLAMA_API_KEY
-
-# 3. Run the agent
 npm run dev
 ```
+
+Type your messages and press Enter. The agent streams its response in real-time. Type `exit` to quit and see the session summary.
 
 ---
 
 ## Key Takeaways
 
-1. **Agents are the atomic unit** — Every AI capability in Mastra starts with an Agent
-2. **Instructions matter most** — A well-crafted system prompt is more important than the model choice
-3. **Model routing is declarative** — Just specify `"provider/model"` and Mastra handles the rest
-4. **The Mastra registry is the hub** — Register everything in one place, retrieve by ID
-5. **`generate()` is synchronous** — It waits for the full response (Chapter 02 introduces streaming)
+1. **`stream()` is for UX** — Use it whenever a human is watching the output
+2. **Message history is explicit** — You manage the array, Mastra doesn't store it (yet — Chapter 06)
+3. **Usage is a Promise** — It resolves only after the stream is fully consumed
+4. **Async iterables are the pattern** — `for await...of` is how you consume streams in JS/TS
+5. **Token tracking is essential** — Especially when you'll add costs in production (Chapter 14)
 
 ---
 
 ## Exercises
 
-1. **Change the model**: Try `"ollama-cloud/deepseek-v3"` and compare response quality
-2. **Modify instructions**: Make the agent focus on B2B LinkedIn strategy only
-3. **Multiple prompts**: Modify `src/index.ts` to ask 3 different questions sequentially
-4. **Token awareness**: Compare token usage between short and detailed prompts
+1. **Token budgeting**: Add a max token limit — stop the conversation if total tokens exceed 5,000
+2. **Conversation export**: Save the message history to a JSON file when the user exits
+3. **Agent switching**: Let the user type `/agent ask` to switch to the ask-agent mid-conversation
+4. **Typing indicator**: Add a "thinking..." message while waiting for the first token
 
 ---
 
 ## What's Next
 
-**Chapter 02: Streaming Responses and Conversation UX** — Learn `stream()` for real-time token-by-token output, build a multi-turn conversation loop, and track token usage across a session.
+**Chapter 03: Tools — Giving Agents Real-World Capabilities** — Learn `createTool()` with Zod schemas, build tools for trending topics, hashtag analysis, and posting schedules, and watch the agent autonomously decide which tools to call.
