@@ -1,24 +1,23 @@
 // ============================================
-// Chapter 07: Memory Layers 3 & 4
+// Chapter 08: RAG - Teaching Agents from Documents
 // File: src/index.ts
 // ============================================
 //
-// This chapter adds Working Memory (Layer 3) and Semantic Recall (Layer 4).
+// This chapter demonstrates RAG (Retrieval Augmented Generation):
+// The content writer agent queries the brand knowledge base before writing.
 //
-// Working Memory: Tell the agent your brand name, tone, audience — it stores
-// this as structured data that persists across ALL threads.
+// Prerequisites:
+// 1. PostgreSQL running: docker-compose up -d
+// 2. Knowledge base seeded: npx tsx src/scripts/seed-knowledge.ts
+// 3. OPENAI_API_KEY set (for embeddings)
 //
-// Semantic Recall: Ask "What did we discuss about Instagram?" — the agent
-// searches past messages by meaning, not just recency.
-//
-// Try this flow:
-// 1. Tell the agent your brand details (name, tone, audience)
-// 2. Exit and re-run — the agent remembers your brand profile
-// 3. Start a NEW thread — the brand profile carries over (resource-scoped)
+// The agent will use the brand-knowledge-search tool to find relevant
+// brand guidelines, then write content aligned with them.
 
 import * as readline from "node:readline";
 import { mastra } from "./mastra/index.js";
-import { printStream } from "./utils/stream-printer.js";
+// printStream available from Ch02 — using generate() here to inspect tool calls
+// import { printStream } from "./utils/stream-printer.js";
 
 function createInterface(): readline.Interface {
   return readline.createInterface({
@@ -34,7 +33,7 @@ function askQuestion(
   return new Promise((resolve) => {
     rl.question(prompt, (answer) => {
       const trimmed = answer.trim();
-      if (["exit", "quit", "q", "/quit", "/exit"].includes(trimmed.toLowerCase())) {
+      if (["exit", "quit", "q"].includes(trimmed.toLowerCase())) {
         resolve(null);
       } else {
         resolve(trimmed);
@@ -45,29 +44,21 @@ function askQuestion(
 
 async function main() {
   console.log("===========================================");
-  console.log(" Chapter 07: Working Memory & Semantic Recall");
+  console.log(" Chapter 08: RAG - Brand Knowledge Base");
   console.log("===========================================\n");
 
-  const agent = mastra.getAgent("brand-coach");
+  const agent = mastra.getAgent("content-writer");
   console.log(`✓ Agent loaded: "${agent.name}"`);
+  console.log("  This agent queries the brand knowledge base before writing.\n");
 
-  const resourceId = "user-demo";
-  // Use a different thread ID to demonstrate cross-thread working memory
-  const threadId = "brand-coaching-session-2";
-
-  console.log(`  Resource: ${resourceId} | Thread: ${threadId}\n`);
-
-  console.log("  Layer 3 (Working Memory): Tell the agent your brand details.");
-  console.log("    The brand profile persists across ALL threads.");
-  console.log("  Layer 4 (Semantic Recall): Ask about past topics.");
-  console.log('    Try: "What did we discuss about our brand tone?"');
-  console.log('  Type "exit" to quit.\n');
-
-  console.log("  Suggested prompts:");
-  console.log('  → "My brand is called FitPro, we\'re in the fitness space"');
-  console.log('  → "Our tone should be motivational and energetic"');
-  console.log('  → "Our audience is millennials who work out 3-5x/week"');
-  console.log('  → "What do you remember about my brand?"');
+  console.log("  Prerequisites:");
+  console.log("    1. docker-compose up -d (PostgreSQL + pgvector)");
+  console.log("    2. npx tsx src/scripts/seed-knowledge.ts (ingest docs)");
+  console.log("");
+  console.log("  Try these prompts:");
+  console.log('  → "Write an Instagram Reel script about morning workouts"');
+  console.log('  → "Create a Twitter thread about AI in fitness"');
+  console.log('  → "What are our brand voice guidelines?"');
   console.log("");
 
   const rl = createInterface();
@@ -77,49 +68,49 @@ async function main() {
     if (userInput === null) break;
     if (userInput === "") continue;
 
-    console.log("\n🤖 Coach:");
+    console.log("\n🤖 Writer:");
 
-    // With all 4 memory layers active, the agent now:
-    // 1. Loads last 20 messages from this thread (Layer 1)
-    // 2. Loads observations from compressed conversations (Layer 2)
-    // 3. Loads the brand profile from working memory (Layer 3)
-    // 4. Searches past messages semantically if needed (Layer 4)
-    //
-    // The agent also has access to the `update-working-memory` tool
-    // which it calls automatically when it learns new brand information.
-    const stream = await agent.stream(
-      [{ role: "user" as const, content: userInput }],
-      {
-        memory: {
-          thread: threadId,
-          resource: resourceId,
-        },
+    // The agent will automatically call brand-knowledge-search
+    // when it needs brand information. The RAG tool:
+    // 1. Embeds the search query as a vector
+    // 2. Searches PgVector for similar document chunks
+    // 3. Returns the top-K most relevant chunks
+    // 4. The agent uses these chunks to write on-brand content
+    const response = await agent.generate(userInput);
+
+    console.log("-------------------------------------------");
+    console.log(response.text);
+    console.log("-------------------------------------------");
+
+    // Show which tools were used (should show brand-knowledge-search)
+    if (response.steps) {
+      for (const step of response.steps) {
+        if (step.toolCalls && step.toolCalls.length > 0) {
+          console.log("\n🔧 RAG queries:");
+          for (const call of step.toolCalls) {
+            console.log(`   → ${call.payload.toolName}: "${JSON.stringify(call.payload.args)}"`);
+          }
+        }
       }
-    );
+    }
 
-    await printStream(stream.textStream);
-
-    const usage = await stream.usage;
-    if (usage) {
+    if (response.usage) {
       console.log(
-        `\n  📊 Tokens: ${usage.inputTokens ?? 0} in / ${usage.outputTokens ?? 0} out`
+        `\n📊 Tokens: ${response.usage.inputTokens ?? 0} in / ${response.usage.outputTokens ?? 0} out`
       );
     }
   }
 
-  console.log("\n💾 Memory saved (all 4 layers).");
-  console.log("   Brand profile persists across threads (Layer 3).");
-  console.log("   Past messages searchable by meaning (Layer 4).");
-  console.log("\n✅ Chapter 07 complete! Full 4-layer memory system active.");
-  console.log("   Next up: Chapter 08 — RAG: Teaching Agents from Documents");
+  console.log("\n✅ Chapter 08 complete! Your agent uses RAG for on-brand content.");
+  console.log("   Next up: Chapter 09 — Multi-Agent Systems");
 
   rl.close();
 }
 
 main().catch((error) => {
   console.error("\n❌ Error:", error.message);
-  if (error.message?.includes("API key") || error.message?.includes("401")) {
-    console.error("\n💡 Hint: Set OLLAMA_API_KEY in your .env file.");
+  if (error.message?.includes("ECONNREFUSED")) {
+    console.error("\n💡 Hint: Start PostgreSQL with: docker-compose up -d");
   }
   process.exit(1);
 });

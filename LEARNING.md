@@ -1,124 +1,167 @@
-# Chapter 07: Memory Layers 3 & 4 — Working Memory and Semantic Recall
+# Chapter 08: RAG — Teaching Agents from Documents
 
 ## What You'll Learn
 
-This chapter completes Mastra's 4-layer memory system by adding **Working Memory** (persistent structured data) and **Semantic Recall** (meaning-based message search).
+This chapter introduces **RAG (Retrieval Augmented Generation)** — the technique of feeding agents relevant document knowledge before generating responses. Your content writer now consults the brand knowledge base before writing anything.
 
 ---
 
 ## Core Concepts
 
-### 1. Complete Memory Architecture
+### 1. What is RAG?
 
-| Layer | Name | Scope | What It Stores |
-|-------|------|-------|---------------|
-| 1 | Message History | Per-thread | Raw messages in chronological order |
-| 2 | Observational Memory | Per-resource | Compressed observations from old conversations |
-| 3 | **Working Memory** | **Per-resource** | **Structured data (brand profile, preferences)** |
-| 4 | **Semantic Recall** | **Cross-thread** | **Relevant messages found by meaning** |
+RAG = **Retrieve** relevant context, then **Generate** with it.
 
-### 2. Layer 3: Working Memory
+Without RAG: Agent writes from general knowledge → might be off-brand
+With RAG: Agent retrieves brand guidelines first → writes on-brand content
 
-Working memory stores structured data that persists across ALL threads for a resource. It's like the agent's "notepad" — it writes down important facts and reads them back in every conversation.
+```
+User: "Write an Instagram post about morning workouts"
+  ↓
+Agent calls brand-knowledge-search("Instagram content guidelines morning workouts")
+  ↓
+RAG returns: "Instagram: Carousel posts for education, Reels for quick tips..."
+           + "Tone: Motivational, energetic, inclusive"
+           + "Hashtags: #FitPro #SmartTraining"
+  ↓
+Agent writes on-brand content using the retrieved guidelines
+```
 
+### 2. The RAG Pipeline
+
+```
+Documents → Chunk → Embed → Store (ingestion)
+Query → Embed → Search → Retrieve → Generate (retrieval)
+```
+
+**Ingestion** (one-time):
+1. **Load**: Read documents (`.txt`, `.pdf`, `.html`)
+2. **Chunk**: Split into smaller pieces (512 chars, 50 overlap)
+3. **Embed**: Convert each chunk to a vector (1536-dim for OpenAI)
+4. **Store**: Save vectors in PgVector
+
+**Retrieval** (per query):
+1. **Embed query**: Convert user's question to a vector
+2. **Search**: Find top-K most similar chunks in PgVector
+3. **Inject**: Add retrieved chunks to the LLM context
+4. **Generate**: LLM writes using the retrieved information
+
+### 3. Key APIs
+
+**MDocument** — Document loading and chunking:
 ```typescript
-options: {
-  workingMemory: {
-    enabled: true,
-    template: `# Brand Profile
-- Brand Name: [not set]
-- Tone: [not set]
-- Audience: [not set]`,
-  },
-}
+import { MDocument } from "@mastra/rag";
+
+const doc = MDocument.fromText("...");     // or fromPdf, fromHtml
+const chunks = await doc.chunk({ strategy: "recursive", size: 512, overlap: 50 });
+const embeddings = await doc.embed({ provider: "OPEN_AI", model: "text-embedding-3-small" });
 ```
 
-**How it works:**
-1. You define a `template` — a text structure the agent should fill in
-2. The agent gets an `update-working-memory` tool automatically
-3. When the user shares relevant info, the agent updates the template
-4. On every new conversation, the filled template is loaded into context
-
-**Key property:** Working memory is **resource-scoped**, not thread-scoped. If you tell the agent your brand name in Thread A, it knows it in Thread B.
-
-### 3. Layer 4: Semantic Recall
-
-Semantic recall searches past messages by **meaning**, not just recency. It uses vector embeddings to find relevant messages across threads.
-
+**PgVector** — Vector storage and querying:
 ```typescript
-options: {
-  semanticRecall: {
-    topK: 5,              // Return top 5 similar messages
-    messageRange: {
-      before: 2,          // Include 2 messages before each match
-      after: 2,           // Include 2 messages after each match
-    },
-  },
-}
+import { PgVector } from "@mastra/pg";
+
+const pgVector = new PgVector({ connectionString: "postgresql://..." });
+await pgVector.createIndex({ indexName: "brand-knowledge", dimension: 1536, metric: "cosine" });
+await pgVector.upsert({ indexName: "brand-knowledge", vectors: embeddings, metadata: [...] });
 ```
 
-**How it works:**
-1. Messages are embedded as vectors when stored
-2. When the agent needs context, it searches by semantic similarity
-3. Results can span multiple threads (resource-scoped)
-4. `messageRange` includes surrounding context for each match
+**createVectorQueryTool** — Ready-made RAG tool for agents:
+```typescript
+import { createVectorQueryTool } from "@mastra/rag";
 
-**Example:** "What did we discuss about Instagram?" → finds messages about Instagram strategy from any thread, even if the word "Instagram" wasn't in recent messages.
-
-### 4. Memory Scoping Summary
-
+const tool = createVectorQueryTool({
+  id: "brand-knowledge-search",
+  description: "Search brand knowledge base",
+  vectorStoreName: "pgVector",
+  indexName: "brand-knowledge",
+  topK: 5,
+});
 ```
-Resource: user-123
-├── Working Memory (shared across all threads)
-│   └── Brand Profile: { name: "FitPro", tone: "motivational" }
-├── Semantic Recall Index (searchable across all threads)
-│   └── Vector embeddings of all messages
-├── Observations (from observational memory, resource-scoped)
-│   └── "User prefers casual tone for Instagram"
-├── Thread: session-1 (message history is per-thread)
-│   └── Messages 1-50
-└── Thread: session-2 (separate message history)
-    └── Messages 1-20
+
+### 4. Chunking Strategies
+
+| Strategy | Best For | How It Works |
+|----------|----------|-------------|
+| `recursive` | Prose, articles | Splits by paragraphs → sentences → characters |
+| `character` | Fixed-size needs | Splits at exact character boundaries |
+| `markdown` | Structured docs | Splits at heading boundaries |
+
+**Parameters:**
+- `size`: Max characters per chunk (512 is a good default)
+- `overlap`: Shared characters between chunks (50 preserves context at boundaries)
+
+### 5. Vector Similarity
+
+Embeddings are high-dimensional vectors where similar text = similar vectors. PgVector supports three distance metrics:
+
+| Metric | Best For | How It Measures |
+|--------|----------|----------------|
+| `cosine` | Text similarity (default) | Angle between vectors |
+| `l2` | Exact distance | Euclidean distance |
+| `innerProduct` | Dot product scoring | Magnitude matters |
+
+---
+
+## Setup
+
+```bash
+# 1. Start PostgreSQL with pgvector
+docker-compose up -d
+
+# 2. Seed the knowledge base
+npx tsx src/scripts/seed-knowledge.ts
+
+# 3. Chat with the RAG-enhanced writer
+npm run dev
 ```
 
 ---
 
-## Project Structure (Changes from Chapter 06)
+## Project Structure (Changes from Chapter 07)
 
 ```
-src/
-├── index.ts                        # ← UPDATED: working memory + semantic recall demo
-├── schemas/
-│   ├── content-brief.ts            # Chapter 04
-│   └── brand-profile.ts            # ← NEW: brand profile Zod schema
-├── mastra/
-│   ├── memory/
-│   │   └── index.ts                # ← UPDATED: all 4 layers configured
+├── docker-compose.yml                  # ← NEW: PostgreSQL + pgvector
+├── data/brand-docs/
+│   ├── fitpro-brand-guide.txt          # ← NEW: brand voice guide
+│   └── fitpro-content-strategy.txt     # ← NEW: content strategy doc
+├── src/
+│   ├── index.ts                        # ← REWRITTEN: RAG demo
+│   ├── scripts/
+│   │   └── seed-knowledge.ts           # ← NEW: document ingestion script
+│   ├── mastra/
+│   │   ├── index.ts                    # ← UPDATED: added vectors config
+│   │   ├── rag/
+│   │   │   └── ingest.ts              # ← NEW: ingestion pipeline
+│   │   ├── tools/
+│   │   │   └── brand-knowledge.ts     # ← NEW: vector query tool
+│   │   └── agents/
+│   │       └── content-writer.ts      # ← NEW: RAG-enhanced writer
 │   └── ...
-└── ...
 ```
 
 ---
 
 ## Key Takeaways
 
-1. **Working memory = agent's notepad** — structured data persisting across threads
-2. **Semantic recall = meaning search** — find relevant messages by similarity, not recency
-3. **Resource scope vs thread scope** — working memory and semantic recall cross thread boundaries
-4. **Templates guide the agent** — the template tells the agent WHAT to remember
-5. **Auto-tools** — working memory adds `update-working-memory` tool automatically
+1. **RAG = retrieve then generate** — agents consult documents before responding
+2. **Chunking matters** — smaller, well-overlapped chunks give better retrieval
+3. **Embeddings enable semantic search** — find by meaning, not keywords
+4. **PgVector stores everything** — vectors + metadata in PostgreSQL
+5. **createVectorQueryTool simplifies** — one function wraps the full RAG query
+6. **This is the SaaS's brand engine** — every client's brand knowledge lives in vectors
 
 ---
 
 ## Exercises
 
-1. **Cross-thread test**: Share brand details in one thread, start a new thread with a different `threadId` but same `resourceId` — verify working memory carries over
-2. **Semantic search**: Discuss Instagram in thread 1, discuss TikTok in thread 2, then ask "What platforms have we discussed?" — semantic recall should find both
-3. **Template customization**: Add new fields to the working memory template (e.g., `Post Frequency`, `Key Metrics`)
-4. **topK tuning**: Change `topK` from 5 to 1 and observe how it affects recall quality
+1. **Add a document**: Create a new brand doc and re-run the seed script
+2. **Metadata filtering**: Add `brandId` metadata and filter queries by brand
+3. **Chunk size experiment**: Try chunk sizes of 256, 512, 1024 and compare retrieval quality
+4. **Multiple brands**: Ingest docs for a second brand and query with metadata filters
 
 ---
 
 ## What's Next
 
-**Chapter 08: RAG — Teaching Agents from Documents** — Build a brand knowledge base by ingesting documents into vectors, then query them with the content writer agent.
+**Chapter 09: Multi-Agent Systems — Delegation and Supervision** — Build a 4-agent content team with a supervisor that delegates to specialist sub-agents.

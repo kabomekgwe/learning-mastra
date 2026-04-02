@@ -1,0 +1,32 @@
+# ============================================
+# Chapter 08: RAG - PostgreSQL with pgvector
+# ============================================
+#
+# This docker-compose provides PostgreSQL with the pgvector extension
+# for storing and querying vector embeddings.
+#
+# Usage:
+#   docker-compose up -d    # Start PostgreSQL in background
+#   docker-compose down     # Stop and remove container
+#   docker-compose down -v  # Stop and remove container + data
+#
+# The pgvector extension enables:
+# - Storing high-dimensional vectors (embeddings)
+# - Similarity search (cosine, L2, inner product)
+# - Integration with Mastra's PgVector class
+
+services:
+  postgres:
+    image: pgvector/pgvector:pg16
+    container_name: mastra-postgres
+    environment:
+      POSTGRES_USER: postgres
+      POSTGRES_PASSWORD: postgres
+      POSTGRES_DB: mastra
+    ports:
+      - "5432:5432"
+    volumes:
+      - mastra_pgdata:/var/lib/postgresql/data
+
+volumes:
+  mastra_pgdata:

@@ -27,6 +27,8 @@ import { researchAgent } from "./agents/research-agent.js"; // Chapter 03: agent
 import { briefAgent } from "./agents/brief-agent.js"; // Chapter 04: structured output agent
 import { contentPipeline } from "./workflows/content-pipeline.js"; // Chapter 05: workflow
 import { brandCoachAgent } from "./agents/brand-coach.js"; // Chapter 06: agent with memory
+import { contentWriterAgent } from "./agents/content-writer.js"; // Chapter 08: RAG agent
+import { PgVector } from "@mastra/pg";
 
 /**
  * The Mastra instance — central registry for all AI components.
@@ -47,9 +49,17 @@ export const mastra = new Mastra({
     "research-agent": researchAgent, // Chapter 03: agent with tools
     "brief-agent": briefAgent, // Chapter 04: structured output agent
     "brand-coach": brandCoachAgent, // Chapter 06: agent with memory
+    "content-writer": contentWriterAgent, // Chapter 08: RAG-enhanced writer
   },
-  // Chapter 05: Register workflows for execution via mastra.getWorkflow()
+  // Chapter 05: Register workflows
   workflows: {
     "content-pipeline": contentPipeline,
+  },
+  // Chapter 08: Register vector store for RAG
+  vectors: {
+    pgVector: new PgVector({
+      connectionString:
+        process.env.POSTGRES_URL ?? "postgresql://postgres:postgres@localhost:5432/mastra",
+    }),
   },
 });
